@@ -548,7 +548,24 @@ footer{
     rows="7"
     placeholder="Enter the detailed movie plot. Include a spoiler warning for users."></textarea>
 </div>
-        
+    <div class="full">
+  <label>OTT Streaming Platforms (One Per Line)</label>
+  <textarea
+    id="movieOttLinks"
+    rows="4"
+    placeholder="Netflix | https://...
+Prime Video | https://...
+JioHotstar | https://..."></textarea>
+</div>
+
+<div class="full">
+  <label>Theatre Ticket Booking Links (One Per Line)</label>
+  <textarea
+    id="movieTheatreLinks"
+    rows="3"
+    placeholder="BookMyShow | https://...
+District | https://..."></textarea>
+</div>    
 
 <div>
   <label>IMDb Rating (out of 10)</label>
@@ -1269,7 +1286,56 @@ if (heroDetails?.tagline) {
   if (crewSection.children.length > 1) {
     box.append(crewSection);
    }
-   
+     // WHERE TO WATCH SECTION
+  const ottData = heroDetails?.ott_links || {};
+
+  const whereSection = document.createElement("section");
+  whereSection.className = "info-section";
+
+  const whereHeading = document.createElement("div");
+  whereHeading.className = "info-label";
+  whereHeading.textContent = "WHERE TO WATCH";
+
+  whereSection.append(whereHeading);
+
+  // STREAMING PLATFORMS
+  (ottData.streaming || []).forEach(item => {
+    const url = safeUrl(item.url || "");
+
+    if (item.platform && url !== "#") {
+      const link = document.createElement("a");
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "▶ " + item.platform;
+      link.className = "trailer-button";
+      link.style.display = "inline-block";
+      link.style.margin = "8px 8px 0 0";
+      whereSection.append(link);
+    }
+  });
+
+  // THEATRE TICKET BOOKING
+  (ottData.theatres || []).forEach(item => {
+    const url = safeUrl(item.url || "");
+
+    if (item.platform && url !== "#") {
+      const link = document.createElement("a");
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "🎟 " + item.platform;
+      link.className = "trailer-button";
+      link.style.display = "inline-block";
+      link.style.margin = "8px 8px 0 0";
+      whereSection.append(link);
+    }
+  });
+
+  if (whereSection.children.length > 1) {
+    box.append(whereSection);
+   }
+  
   if (movie.trailer_url) {
     const url = safeUrl(movie.trailer_url);
 
@@ -1554,6 +1620,17 @@ async function fillForm(movie) {
 
   $("movieDetailedPlot").value =
     heroDetails?.detailed_plot || "";
+    // LOAD SAVED OTT & THEATRE LINKS
+  const ottLinks = heroDetails?.ott_links || {};
+
+  $("movieOttLinks").value = (ottLinks.streaming || [])
+    .map(item => `${item.platform || ""} | ${item.url || ""}`)
+    .join("\n");
+
+  $("movieTheatreLinks").value = (ottLinks.theatres || [])
+    .map(item => `${item.platform || ""} | ${item.url || ""}`)
+    .join("\n");
+  
   // LOAD SAVED CAST & CREW
   const castCrew = heroDetails?.cast_crew || {};
 
@@ -1624,6 +1701,8 @@ function resetMovieForm() {
   $("movieRotten").value = "";
   $("movieShortSynopsis").value = "";
   $("movieDetailedPlot").value = "";
+  $("movieOttLinks").value = "";
+  $("movieTheatreLinks").value = "";
   $("movieTopCast").value = "";
   $("movieDirector").value = "";
   $("movieProducer").value = "";
@@ -1764,7 +1843,28 @@ const extraDetails = {
 
   short_synopsis: $("movieShortSynopsis").value.trim() || null,
   detailed_plot: $("movieDetailedPlot").value.trim() || null,
+  ott_links: {
+    streaming: $("movieOttLinks").value
+      .split("\n")
+      .map(line => {
+        const parts = line.split("|").map(v => v.trim());
+        const url = safeUrl(parts[1] || "");
+        if (!parts[0] || url === "#") return null;
+        return { platform: parts[0], url };
+      })
+      .filter(Boolean),
 
+    theatres: $("movieTheatreLinks").value
+      .split("\n")
+      .map(line => {
+        const parts = line.split("|").map(v => v.trim());
+        const url = safeUrl(parts[1] || "");
+        if (!parts[0] || url === "#") return null;
+        return { platform: parts[0], url };
+      })
+      .filter(Boolean)
+  },
+  
   cast_crew: {
     top_cast: $("movieTopCast").value
       .split("\n")
