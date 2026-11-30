@@ -1011,45 +1011,60 @@ async function openDetails(id) {
     hero.style.borderRadius = "14px";
   }
 
-  // MOVIE TAGLINE
-  if (heroDetails?.tagline) {
-    const tagline = document.createElement("p");
-    tagline.textContent = heroDetails.tagline;
-    tagline.style.fontStyle = "italic";
-    tagline.style.marginTop = "10px";
-    heading.append(tagline);
+    // POSTER COLUMN
+  const posterColumn = document.createElement("div");
+  posterColumn.style.display = "flex";
+  posterColumn.style.flexDirection = "column";
+  posterColumn.style.gap = "8px";
+  posterColumn.style.minWidth = "0";
+
+  posterColumn.append(poster);
+
+  // SMALL RATING CARDS
+  function addSmallRating(label, value) {
+    const card = document.createElement("div");
+    card.style.background = "var(--panel)";
+    card.style.border = "1px solid var(--line)";
+    card.style.borderRadius = "8px";
+    card.style.padding = "7px";
+    card.style.fontSize = "12px";
+
+    const name = document.createElement("div");
+    name.textContent = label;
+    name.style.color = "var(--muted)";
+    name.style.fontWeight = "bold";
+
+    const rating = document.createElement("div");
+    rating.textContent = value;
+    rating.style.fontWeight = "bold";
+    rating.style.marginTop = "3px";
+
+    card.append(name, rating);
+    posterColumn.append(card);
   }
 
-    // CENSOR RATING - SEPARATE SECTION
   if (heroDetails?.censor_rating) {
-    addInfoSection(
-      box,
-      "CENSOR RATING",
-      heroDetails.censor_rating
-    );
+    addSmallRating("CENSOR", heroDetails.censor_rating);
   }
 
-  // IMDb RATING - SEPARATE SECTION
   if (heroDetails?.imdb_rating != null) {
-    addInfoSection(
-      box,
-      "IMDb RATING",
-      heroDetails.imdb_rating + " / 10"
-    );
+    addSmallRating("IMDb", heroDetails.imdb_rating + "/10");
   }
 
-  // ROTTEN TOMATOES - SEPARATE SECTION
   if (heroDetails?.rotten_tomatoes_rating != null) {
-    addInfoSection(
-      box,
-      "ROTTEN TOMATOES",
-      heroDetails.rotten_tomatoes_rating + "%"
-    );
+    addSmallRating("ROTTEN TOMATOES", heroDetails.rotten_tomatoes_rating + "%");
   }
 
-  hero.append(poster,heading);
+  hero.append(posterColumn, heading);
   box.append(hero);
-  box.append(hero);
+  // MOVIE TAGLINE - SEPARATE SECTION
+if (heroDetails?.tagline) {
+  addInfoSection(
+    box,
+    "MOVIE TAGLINE",
+    heroDetails.tagline
+  );
+  }
 
   addInfoSection(box,"INDUSTRY",movie.industry || "Other");
   addInfoSection(box,"GENRE",movie.genre || "Not listed");
