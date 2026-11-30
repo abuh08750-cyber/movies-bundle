@@ -458,6 +458,63 @@ footer{
       </div>
 
       <div class="full">
+        
+        <!-- MOVIE HERO DETAILS -->
+        
+<div class="full">
+  <h3>Movie Hero Section Details</h3>
+</div>
+
+<div class="full">
+  <label>Movie Tagline</label>
+  <input
+    id="movieTagline"
+    type="text"
+    placeholder="Enter movie tagline">
+</div>
+
+<div class="full">
+  <label>Backdrop Image URL</label>
+  <input
+    id="movieBackdrop"
+    type="url"
+    placeholder="https://example.com/backdrop.jpg">
+</div>
+
+<div>
+  <label>Censor Rating</label>
+  <select id="movieCensor">
+    <option value="">Not specified</option>
+    <option value="U">U</option>
+    <option value="U/A 7+">U/A 7+</option>
+    <option value="U/A 13+">U/A 13+</option>
+    <option value="U/A 16+">U/A 16+</option>
+    <option value="A">A</option>
+    <option value="S">S</option>
+  </select>
+</div>
+
+<div>
+  <label>IMDb Rating (out of 10)</label>
+  <input
+    id="movieImdb"
+    type="number"
+    min="0"
+    max="10"
+    step="0.1"
+    placeholder="8.5">
+</div>
+
+<div>
+  <label>Rotten Tomatoes Rating (%)</label>
+  <input
+    id="movieRotten"
+    type="number"
+    min="0"
+    max="100"
+    step="1"
+    placeholder="92">
+</div>
         <label>Official / Authorized Viewing Options</label>
         <textarea id="movieLinks" placeholder="Quality | File Size | Language | Server | URL | Enabled"></textarea>
         <p class="muted">
@@ -922,7 +979,66 @@ async function openDetails(id) {
   watchlistButton.addEventListener("click", () => {
     addToWatchlist(movie.id);
   });
-  heading.append(watchlistButton);
+  heading.append(watchlistButton); 
+  
+  // LOAD MOVIE HERO DETAILS
+  const { data: heroDetails, error: heroError } = await db
+    .from("movie_extra_details")
+    .select("*")
+    .eq("movie_id", movie.id)
+    .maybeSingle();
+
+  if (heroError) {
+    console.error("Hero details error:", heroError);
+  }
+
+  // BACKDROP IMAGE
+  const backdropUrl = safeUrl(heroDetails?.backdrop_url || "");
+
+  if (backdropUrl !== "#") {
+    hero.style.backgroundImage =
+      `linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.85)), url("${backdropUrl}")`;
+    hero.style.backgroundSize = "cover";
+    hero.style.backgroundPosition = "center";
+    hero.style.backgroundRepeat = "no-repeat";
+    hero.style.padding = "25px";
+    hero.style.borderRadius = "14px";
+  }
+
+  // MOVIE TAGLINE
+  if (heroDetails?.tagline) {
+    const tagline = document.createElement("p");
+    tagline.textContent = heroDetails.tagline;
+    tagline.style.fontStyle = "italic";
+    tagline.style.marginTop = "10px";
+    heading.append(tagline);
+  }
+
+  // MOVIE RATINGS AND CENSOR
+  const heroInfo = [];
+
+  if (heroDetails?.censor_rating) {
+    heroInfo.push("Censor: " + heroDetails.censor_rating);
+  }
+
+  if (heroDetails?.imdb_rating != null) {
+    heroInfo.push("IMDb: " + heroDetails.imdb_rating + "/10");
+  }
+
+  if (heroDetails?.rotten_tomatoes_rating != null) {
+    heroInfo.push(
+      "Rotten Tomatoes: " +
+      heroDetails.rotten_tomatoes_rating + "%"
+    );
+  }
+
+  if (heroInfo.length) {
+    const ratings = document.createElement("p");
+    ratings.textContent = heroInfo.join("  •  ");
+    ratings.style.marginTop = "12px";
+    ratings.style.fontWeight = "bold";
+    heading.append(ratings);
+   }
   hero.append(poster,heading);
   box.append(hero);
 
@@ -1208,7 +1324,31 @@ async function fillForm(movie) {
   $("trailer").value = movie.trailer_url || "";
   $("movieStatus").value = movie.status || "draft";
   $("sortOrder").value = movie.sort_order ?? 100;
+  // LOAD SAVED HERO DETAILS
+  const { data: heroDetails, error: heroError } = await db
+    .from("movie_extra_details")
+    .select("*")
+    .eq("movie_id", movie.id)
+    .maybeSingle();
 
+  if (heroError) {
+    console.error("Hero details loading error:", heroError);
+  }
+
+  $("movieTagline").value =
+    heroDetails?.tagline || "";
+
+  $("movieBackdrop").value =
+    heroDetails?.backdrop_url || "";
+
+  $("movieCensor").value =
+    heroDetails?.censor_rating || "";
+
+  $("movieImdb").value =
+    heroDetails?.imdb_rating ?? "";
+
+  $("movieRotten").value =
+    heroDetails?.rotten_tomatoes_rating ?? "";
   const selectedSections = getSections(movie);
 
   document.querySelectorAll(
@@ -1254,7 +1394,12 @@ function resetMovieForm() {
   $("movieId").value = "";
   $("movieLinks").value = "";
   $("sortOrder").value = 100;
-
+  $("movieTagline").value = "";
+  $("movieBackdrop").value = "";
+  $("movieCensor").value = "";
+  $("movieImdb").value = "";
+  $("movieRotten").value = "";
+  
   document.querySelectorAll(
     '#sectionChoices input[type="checkbox"]'
   ).forEach(checkbox => {
@@ -1372,7 +1517,32 @@ $("movieForm").addEventListener("submit",async event => {
     }
 
     const movie = result.data;
+    const extraDetails = {
+      movie_id: movie.id,
+      tagline: $("movieTagline").value.trim() || null,
+      backdrop_url: $("movieBackdrop").value.trim() || null,
+      censor_rating: $("movieCensor").value || null,
+      imdb_rating: $("movieImdb").value
+        ? Number($("movieImdb").value)
+        : null,
+      rotten_tomatoes_rating: $("movieRotten").value
+        ? Number($("movieRotten").value)
+        : null
+    };
 
+    const { error: extraError } = await db
+      .from("movie_extra_details")
+      .upsert(extraDetails, {
+        onConflict: "movie_id"
+      });
+
+    if (extraError) {
+      alert(
+        "Movie saved, but Hero details could not be saved: " +
+        extraError.message
+      );
+      return;
+   }
     const lines = $("movieLinks").value
       .split("\n")
       .map(line => line.trim())
