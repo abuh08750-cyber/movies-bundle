@@ -499,6 +499,23 @@ footer{
     <option value="S">S</option>
   </select>
 </div>
+        
+<div class="full">
+  <label>Short Synopsis</label>
+  <textarea
+    id="movieShortSynopsis"
+    rows="3"
+    placeholder="Enter a short, spoiler-free movie summary"></textarea>
+</div>
+
+<div class="full">
+  <label>Detailed Plot (Spoiler Warning)</label>
+  <textarea
+    id="movieDetailedPlot"
+    rows="7"
+    placeholder="Enter the detailed movie plot. Include a spoiler warning for users."></textarea>
+</div>
+        
 
 <div>
   <label>IMDb Rating (out of 10)</label>
@@ -1067,6 +1084,50 @@ if (heroDetails?.tagline) {
   }
 
   addInfoSection(box,"INDUSTRY",movie.industry || "Other");
+  
+  // SHORT SYNOPSIS
+  if (heroDetails?.short_synopsis) {
+    addInfoSection(
+      box,
+      "SHORT SYNOPSIS",
+      heroDetails.short_synopsis
+    );
+  }
+
+  // DETAILED PLOT WITH SPOILER WARNING
+  if (heroDetails?.detailed_plot) {
+    const plotSection = document.createElement("section");
+    plotSection.className = "info-section";
+
+    const plotLabel = document.createElement("div");
+    plotLabel.className = "info-label";
+    plotLabel.textContent = "DETAILED PLOT";
+
+    const spoiler = document.createElement("p");
+    spoiler.textContent =
+      "⚠️ SPOILER WARNING: This section may reveal important story details.";
+
+    spoiler.style.color = "var(--muted)";
+    spoiler.style.fontSize = "13px";
+
+    const plotDetails = document.createElement("details");
+
+    const plotSummary = document.createElement("summary");
+    plotSummary.textContent = "Reveal Detailed Plot";
+    plotSummary.style.cursor = "pointer";
+    plotSummary.style.fontWeight = "bold";
+
+    const plotText = document.createElement("div");
+    plotText.className = "info-value";
+    plotText.style.whiteSpace = "pre-wrap";
+    plotText.style.marginTop = "12px";
+    plotText.textContent = heroDetails.detailed_plot;
+
+    plotDetails.append(plotSummary, plotText);
+    plotSection.append(plotLabel, spoiler, plotDetails);
+    box.append(plotSection);
+  }
+  
   addInfoSection(box,"GENRE",movie.genre || "Not listed");
   addInfoSection(box,"DESCRIPTION",movie.description || "No description available.");
   addInfoSection(box,"RELEASE DATE",movie.release_date || "Not listed");
@@ -1373,6 +1434,13 @@ async function fillForm(movie) {
 
   $("movieRotten").value =
     heroDetails?.rotten_tomatoes_rating ?? "";
+  
+  $("movieShortSynopsis").value =
+    heroDetails?.short_synopsis || "";
+
+  $("movieDetailedPlot").value =
+    heroDetails?.detailed_plot || "";
+      
   const selectedSections = getSections(movie);
 
   document.querySelectorAll(
@@ -1423,6 +1491,9 @@ function resetMovieForm() {
   $("movieCensor").value = "";
   $("movieImdb").value = "";
   $("movieRotten").value = "";
+  $("movieShortSynopsis").value = "";
+  $("movieDetailedPlot").value = "";
+  
   
   document.querySelectorAll(
     '#sectionChoices input[type="checkbox"]'
@@ -1549,9 +1620,13 @@ $("movieForm").addEventListener("submit",async event => {
       imdb_rating: $("movieImdb").value
         ? Number($("movieImdb").value)
         : null,
+      
       rotten_tomatoes_rating: $("movieRotten").value
         ? Number($("movieRotten").value)
-        : null
+        : null,
+      short_synopsis: $("movieShortSynopsis").value.trim() || null,
+      detailed_plot: $("movieDetailedPlot").value.trim() || null
+      
     };
 
     const { error: extraError } = await db
