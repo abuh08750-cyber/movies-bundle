@@ -239,6 +239,10 @@ footer{
       <a href="#anime" onclick="goHome()">Anime</a>
       <a href="#web-series" onclick="goHome()">Web Series</a>
       <a href="#regional" onclick="goHome()">Regional</a>
+      <a href="javascript:void(0)" onclick="openWatchlist()">
+  My Watchlist
+</a>
+     
     </nav>
   </div>
 </header>
@@ -263,6 +267,76 @@ footer{
   <div id="movieSections"></div>
 </section>
 
+<section id="watchlistPage" class="page">
+
+  <div class="page-top">
+    <button class="secondary" onclick="goHome()">← Back</button>
+    <span class="muted">CINEFLIX / MY ACCOUNT</span>
+  </div>
+
+  <h2 class="section-title">My Watchlist</h2>
+  <p class="muted">
+    Your saved movies will appear here.
+  </p>
+
+  <div id="watchlistStatus" class="notice">
+    Your watchlist is ready.
+  </div>
+
+  <div id="watchlistContent"></div>
+
+  <section class="info-section">
+    <h2>Account Recovery</h2>
+
+    <p>
+      Create a Recovery Code to restore your watchlist
+      and reviews when you change your phone.
+    </p>
+
+    <button
+      type="button"
+      id="createRecoveryBtn"
+      onclick="createRecoveryCode()">
+      Create Recovery Code
+    </button>
+
+    <div id="recoveryCodeBox" style="display:none;">
+      <p><strong>Your Recovery Code</strong></p>
+      <input
+        id="recoveryCodeDisplay"
+        readonly
+        placeholder="Your code will appear here">
+
+      <button
+        type="button"
+        onclick="copyRecoveryCode()">
+        Copy Code
+      </button>
+    </div>
+
+    <hr>
+
+    <h3>Restore Your Account</h3>
+
+    <input
+      id="restoreRecoveryInput"
+      type="text"
+      placeholder="Enter your 64-character Recovery Code">
+
+    <button
+      type="button"
+      id="restoreRecoveryBtn"
+      onclick="restoreAccount()">
+      Restore Account
+    </button>
+
+    <div id="recoveryStatus" class="notice">
+      Your account status will appear here.
+    </div>
+  </section>
+
+      </section>
+  
 <section id="detailPage" class="page">
   <div class="page-top">
     <button class="secondary" onclick="goHome()">← Back</button>
@@ -1456,6 +1530,255 @@ db.auth.onAuthStateChange((event,session) => {
 
 loadMovies();
 
+const COMMUNITY_API = "/api/community";
+
+async function communityRequest(action, data = {}, token = "") {
+  const response = await fetch(COMMUNITY_API, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? {
+        Authorization: "Bearer " + token
+      } : {})
+    },
+    body: JSON.stringify({
+      action,
+      ...data
+    })
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.error || "Request failed");
+  }
+
+  return result;
+   }
+    
+async function createRecoveryCode() {
+  const button = document.getElementById("createRecoveryBtn");
+  const status = document.getElementById("recoveryStatus");
+
+  button.disabled = true;
+  status.textContent = "Creating your recovery code...";
+
+  try {
+    const result = await communityRequest("create_profile");
+
+    localStorage.setItem(
+      "cineflix_session",
+      result.session_token
+    );
+
+    document.getElementById("recoveryCodeDisplay").value =
+      result.recovery_code;
+
+    document.getElementById("recoveryCodeBox").style.display =
+      "block";
+
+    status.textContent =
+      "Recovery code created. Save it somewhere safe.";
+
+  } catch (error) {
+    status.textContent = error.message;
+  }
+
+  button.disabled = false;
+   }
+   
+async function copyRecoveryCode() {
+  const code = document.getElementById(
+    "recoveryCodeDisplay"
+  ).value;
+
+  if (!code) return;
+
+  try {
+    await navigator.clipboard.writeText(code);
+    document.getElementById("recoveryStatus").textContent =
+      "Recovery code copied successfully.";
+  } catch (error) {
+    document.getElementById("recoveryStatus").textContent =
+      "Copy failed. Please copy the code manually.";
+  }
+}
+   
+async function restoreAccount() {
+  const input = document.getElementById(
+    "restoreRecoveryInput"
+  );
+
+  const status = document.getElementById(
+    "recoveryStatus"
+  );
+
+  const button = document.getElementById(
+    "restoreRecoveryBtn"
+  );
+
+  const code = input.value.trim().toLowerCase();
+
+  if (!/^[a-f0-9]{64}$/.test(code)) {
+    status.textContent = "Please enter a valid Recovery Code.";
+    return;
+  }
+
+  button.disabled = true;
+  status.textContent = "Restoring your account...";
+
+  try {
+    const result = await communityRequest(
+      "restore",
+      { recovery_code: code }
+    );
+
+    localStorage.setItem(
+      "cineflix_session",
+      result.session_token
+    );
+
+    input.value = "";
+
+    status.textContent =
+      "Account restored successfully!";
+
+  } catch (error) {
+    status.textContent = error.message;
+  }
+
+  button.disabled = false;
+}
+   
+async function addToWatchlist(movieId) {
+  const token = localStorage.getItem("cineflix_session");
+
+  if (!token) {
+    alert("Please create or restore your account first.");
+    return;
+  }
+
+  try {
+    await communityRequest(
+      "watchlist_add",
+      { movie_id: movieId },
+      token
+    );
+
+    alert("Movie added to your Watchlist!");
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+  
+async function removeFromWatchlist(movieId) {
+  const token = localStorage.getItem("cineflix_session");
+
+  if (!token) {
+    alert("Please restore your account first.");
+    return;
+  }
+
+  if (!confirm("Remove this movie from your Watchlist?")) {
+    return;
+  }
+
+  try {
+    await communityRequest(
+      "watchlist_remove",
+      { movie_id: movieId },
+      token
+    );
+
+    alert("Movie removed from Watchlist!");
+
+    if (typeof openWatchlist === "function") {
+      openWatchlist();
+    }
+
+  } catch (error) {
+    alert(error.message);
+  }
+   }
+       
+function openWatchlist() {
+  showPage("watchlistPage");
+  loadWatchlist();
+   }
+   
+async function loadWatchlist() {
+  const content = document.getElementById("watchlistContent");
+  const status = document.getElementById("watchlistStatus");
+
+  const token = localStorage.getItem("cineflix_session");
+
+  if (!token) {
+    content.innerHTML = "";
+    status.textContent =
+      "Create or restore your account to see your Watchlist.";
+    return;
+  }
+
+  status.textContent = "Loading your Watchlist...";
+  content.innerHTML = "";
+
+  content.style.display = "grid";
+  content.style.gridTemplateColumns =
+    "repeat(auto-fill, minmax(150px, 1fr))";
+  content.style.gap = "18px";
+
+  try {
+    const result = await communityRequest(
+      "watchlist_list",
+      {},
+      token
+    );
+
+    if (!result.watchlist.length) {
+      status.textContent = "Your Watchlist is empty.";
+      return;
+    }
+
+    const movieIds = result.watchlist.map(
+      item => item.movie_id
+    );
+
+    const { data: movies, error } = await supabase
+      .from("movies")
+      .select("*")
+      .in("id", movieIds)
+      .eq("status", "published");
+
+    if (error) throw error;
+
+    if (!movies || !movies.length) {
+      status.textContent = "No published movies found.";
+      return;
+    }
+
+    content.innerHTML = movies.map(movie => `
+      <div class="watchlist-item">
+        ${createMovieCard(movie)}
+
+        <button
+          type="button"
+          class="secondary"
+          style="width:100%; margin-top:8px;"
+          onclick="removeFromWatchlist('${movie.id}')">
+          Remove from Watchlist
+        </button>
+      </div>
+    `).join("");
+
+    status.textContent =
+      movies.length + " movies in your Watchlist.";
+
+  } catch (error) {
+    status.textContent = error.message;
+  }
+   }
+   
 </script>
 
 </body>
