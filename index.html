@@ -1747,46 +1747,48 @@ $("movieForm").addEventListener("submit",async event => {
       return;
     }
 
-    const movie = result.data;
-    const extraDetails = {
-      movie_id: movie.id,
-      tagline: $("movieTagline").value.trim() || null,
-      backdrop_url: $("movieBackdrop").value.trim() || null,
-      censor_rating: $("movieCensor").value || null,
-      imdb_rating: $("movieImdb").value
-        ? Number($("movieImdb").value)
-        : null,
-      
-      rotten_tomatoes_rating: $("movieRotten").value
-        ? Number($("movieRotten").value)
-        : null,
-      short_synopsis: $("movieShortSynopsis").value.trim() || null,
-      detailed_plot: $("movieDetailedPlot").value.trim() || null
-      cast_crew: {
-        top_cast: $("movieTopCast").value
-          .split("\n")
-          .map(line => {
-            const parts = line.split("|").map(value => value.trim());
+    const movie = result.data;  
+const extraDetails = {
+  movie_id: movie.id,
+  tagline: $("movieTagline").value.trim() || null,
+  backdrop_url: $("movieBackdrop").value.trim() || null,
+  censor_rating: $("movieCensor").value || null,
 
-            if (!parts[0]) return null;
+  imdb_rating: $("movieImdb").value
+    ? Number($("movieImdb").value)
+    : null,
 
-            return {
-              name: parts[0],
-              character: parts[1] || "",
-              photo: parts[2] || ""
-            };
-          })
-          .filter(Boolean),
+  rotten_tomatoes_rating: $("movieRotten").value
+    ? Number($("movieRotten").value)
+    : null,
 
-        director: $("movieDirector").value.trim(),
-        producer: $("movieProducer").value.trim(),
-        writer: $("movieWriter").value.trim(),
-        music_director: $("movieMusicDirector").value.trim(),
-        cinematographer: $("movieCinematographer").value.trim()
-   }
-   
-      
-    };
+  short_synopsis: $("movieShortSynopsis").value.trim() || null,
+  detailed_plot: $("movieDetailedPlot").value.trim() || null,
+
+  cast_crew: {
+    top_cast: $("movieTopCast").value
+      .split("\n")
+      .map(line => {
+        const parts = line.split("|").map(value => value.trim());
+
+        if (!parts[0]) return null;
+
+        return {
+          name: parts[0],
+          character: parts[1] || "",
+          photo: parts[2] || ""
+        };
+      })
+      .filter(Boolean),
+
+    director: $("movieDirector").value.trim(),
+    producer: $("movieProducer").value.trim(),
+    writer: $("movieWriter").value.trim(),
+    music_director: $("movieMusicDirector").value.trim(),
+    cinematographer: $("movieCinematographer").value.trim()
+  }
+};
+        
 
     const { error: extraError } = await db
       .from("movie_extra_details")
