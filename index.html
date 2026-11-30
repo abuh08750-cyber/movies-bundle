@@ -566,7 +566,27 @@ JioHotstar | https://..."></textarea>
     placeholder="BookMyShow | https://...
 District | https://..."></textarea>
 </div>    
+        
+<div class="full">
+  <label>Videos Gallery (One Per Line)</label>
+  <textarea
+    id="movieVideos"
+    rows="5"
+    placeholder="Official Trailer | Main Trailer | https://...
+Teaser | Official Teaser | https://...
+BTS | Behind The Scenes | https://..."></textarea>
+</div>
 
+<div class="full">
+  <label>Photo Gallery (One Per Line)</label>
+  <textarea
+    id="moviePhotos"
+    rows="5"
+    placeholder="Movie Still | Scene Photo | https://...
+Wallpaper | Movie Wallpaper | https://...
+Premiere | Premiere Event | https://..."></textarea>
+</div>
+        
 <div>
   <label>IMDb Rating (out of 10)</label>
   <input
@@ -1335,7 +1355,99 @@ if (heroDetails?.tagline) {
   if (whereSection.children.length > 1) {
     box.append(whereSection);
    }
-  
+    // VIDEOS & PHOTO GALLERY
+  const galleryData = heroDetails?.gallery || {};
+
+  const gallerySection = document.createElement("section");
+  gallerySection.className = "info-section";
+
+  const galleryHeading = document.createElement("div");
+  galleryHeading.className = "info-label";
+  galleryHeading.textContent = "VIDEOS & PHOTO GALLERY";
+
+  gallerySection.append(galleryHeading);
+
+  // OFFICIAL VIDEOS
+  const videos = galleryData.videos || [];
+
+  if (videos.length) {
+    const videoHeading = document.createElement("h3");
+    videoHeading.textContent = "VIDEOS";
+    gallerySection.append(videoHeading);
+
+    videos.forEach(item => {
+      const url = safeUrl(item.url || "");
+
+      if (url === "#") return;
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.className = "trailer-button";
+      link.style.display = "inline-block";
+      link.style.margin = "5px";
+
+      link.textContent =
+        "▶ " + (item.type || "VIDEO") + " - " +
+        (item.title || "Watch Video");
+
+      gallerySection.append(link);
+    });
+  }
+
+  // PHOTO GALLERY
+  const photos = galleryData.photos || [];
+
+  if (photos.length) {
+    const photoHeading = document.createElement("h3");
+    photoHeading.textContent = "PHOTO GALLERY";
+    gallerySection.append(photoHeading);
+
+    const photoGrid = document.createElement("div");
+    photoGrid.style.display = "grid";
+    photoGrid.style.gridTemplateColumns =
+      "repeat(auto-fill, minmax(120px, 1fr))";
+    photoGrid.style.gap = "12px";
+
+    photos.forEach(item => {
+      const url = safeUrl(item.url || "");
+
+      if (url === "#") return;
+
+      const card = document.createElement("a");
+      card.href = url;
+      card.target = "_blank";
+      card.rel = "noopener noreferrer";
+      card.style.textDecoration = "none";
+      card.style.color = "white";
+
+      const image = document.createElement("img");
+      image.src = url;
+      image.alt = item.title || "Movie Photo";
+      image.loading = "lazy";
+      image.style.width = "100%";
+      image.style.aspectRatio = "4/3";
+      image.style.objectFit = "cover";
+      image.style.borderRadius = "10px";
+
+      const caption = document.createElement("div");
+      caption.textContent = item.title || item.type || "Photo";
+      caption.style.fontSize = "12px";
+      caption.style.marginTop = "6px";
+
+      card.append(image, caption);
+      photoGrid.append(card);
+    });
+
+    if (photoGrid.children.length) {
+      gallerySection.append(photoGrid);
+    }
+  }
+
+  if (gallerySection.children.length > 1) {
+    box.append(gallerySection);
+  }
   if (movie.trailer_url) {
     const url = safeUrl(movie.trailer_url);
 
@@ -1631,6 +1743,21 @@ async function fillForm(movie) {
     .map(item => `${item.platform || ""} | ${item.url || ""}`)
     .join("\n");
   
+    // LOAD SAVED VIDEOS & PHOTO GALLERY
+  const galleryData = heroDetails?.gallery || {};
+
+  $("movieVideos").value = (galleryData.videos || [])
+    .map(item =>
+      `${item.type || ""} | ${item.title || ""} | ${item.url || ""}`
+    )
+    .join("\n");
+
+  $("moviePhotos").value = (galleryData.photos || [])
+    .map(item =>
+      `${item.type || ""} | ${item.title || ""} | ${item.url || ""}`
+    )
+    .join("\n");
+  
   // LOAD SAVED CAST & CREW
   const castCrew = heroDetails?.cast_crew || {};
 
@@ -1703,6 +1830,8 @@ function resetMovieForm() {
   $("movieDetailedPlot").value = "";
   $("movieOttLinks").value = "";
   $("movieTheatreLinks").value = "";
+  $("movieVideos").value = "";
+  $("moviePhotos").value = "";
   $("movieTopCast").value = "";
   $("movieDirector").value = "";
   $("movieProducer").value = "";
@@ -1808,7 +1937,7 @@ $("movieForm").addEventListener("submit",async event => {
 
     if (posterUrl) {
       record.poster_url = posterUrl;
-    }
+    } 
 
     const result = id
       ? await db.from("movies")
@@ -1861,6 +1990,43 @@ const extraDetails = {
         const url = safeUrl(parts[1] || "");
         if (!parts[0] || url === "#") return null;
         return { platform: parts[0], url };
+      })
+      .filter(Boolean)
+  },
+    gallery: {
+    videos: $("movieVideos").value
+      .split("\n")
+      .map(line => {
+        const parts = line.split("|").map(v => v.trim());
+        const url = safeUrl(parts[2] || "");
+
+        if (!parts[0] || !parts[1] || url === "#") {
+          return null;
+        }
+
+        return {
+          type: parts[0],
+          title: parts[1],
+          url
+        };
+      })
+      .filter(Boolean),
+
+    photos: $("moviePhotos").value
+      .split("\n")
+      .map(line => {
+        const parts = line.split("|").map(v => v.trim());
+        const url = safeUrl(parts[2] || "");
+
+        if (!parts[0] || !parts[1] || url === "#") {
+          return null;
+        }
+
+        return {
+          type: parts[0],
+          title: parts[1],
+          url
+        };
       })
       .filter(Boolean)
   },
