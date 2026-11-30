@@ -915,6 +915,14 @@ async function openDetails(id) {
   viewButton.addEventListener("click",goDownload);
 
   heading.append(title,meta,viewButton);
+    const watchlistButton = document.createElement("button");
+  watchlistButton.className = "secondary";
+  watchlistButton.style.marginTop = "10px";
+  watchlistButton.textContent = "＋ ADD TO WATCHLIST";
+  watchlistButton.addEventListener("click", () => {
+    addToWatchlist(movie.id);
+  });
+  heading.append(watchlistButton);
   hero.append(poster,heading);
   box.append(hero);
 
@@ -1735,7 +1743,7 @@ async function loadWatchlist() {
       token
     );
 
-    if (!result.watchlist.length) {
+    if (!result.watchlist || !result.watchlist.length) {
       status.textContent = "Your Watchlist is empty.";
       return;
     }
@@ -1744,7 +1752,7 @@ async function loadWatchlist() {
       item => item.movie_id
     );
 
-    const { data: movies, error } = await supabase
+    const { data: watchlistMovies, error } = await db
       .from("movies")
       .select("*")
       .in("id", movieIds)
@@ -1752,32 +1760,39 @@ async function loadWatchlist() {
 
     if (error) throw error;
 
-    if (!movies || !movies.length) {
+    if (!watchlistMovies || !watchlistMovies.length) {
       status.textContent = "No published movies found.";
       return;
     }
 
-    content.innerHTML = movies.map(movie => `
-      <div class="watchlist-item">
-        ${createMovieCard(movie)}
+    watchlistMovies.forEach(movie => {
+      const wrapper = document.createElement("div");
+      wrapper.className = "watchlist-item";
 
-        <button
-          type="button"
-          class="secondary"
-          style="width:100%; margin-top:8px;"
-          onclick="removeFromWatchlist('${movie.id}')">
-          Remove from Watchlist
-        </button>
-      </div>
-    `).join("");
+      const card = createMovieCard(movie);
+
+      const removeButton = document.createElement("button");
+      removeButton.type = "button";
+      removeButton.className = "secondary";
+      removeButton.style.width = "100%";
+      removeButton.style.marginTop = "8px";
+      removeButton.textContent = "Remove from Watchlist";
+
+      removeButton.addEventListener("click", () => {
+        removeFromWatchlist(movie.id);
+      });
+
+      wrapper.append(card, removeButton);
+      content.append(wrapper);
+    });
 
     status.textContent =
-      movies.length + " movies in your Watchlist.";
+      watchlistMovies.length + " movies in your Watchlist.";
 
   } catch (error) {
     status.textContent = error.message;
   }
-   }
+}
    
 </script>
 
