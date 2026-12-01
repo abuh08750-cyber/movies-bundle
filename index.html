@@ -587,6 +587,17 @@ Wallpaper | Movie Wallpaper | https://...
 Premiere | Premiere Event | https://..."></textarea>
 </div>
         
+  <div class="full">
+  <label>Critic Reviews (One Per Line)</label>
+  <textarea
+    id="movieCriticReviews"
+    rows="6"
+    placeholder="Critic Name | Publication | Rating | Review Text"></textarea>
+  <p class="muted">
+    Format: Critic Name | Publication | Rating out of 10 | Review
+  </p>
+  </div>
+        
 <div>
   <label>IMDb Rating (out of 10)</label>
   <input
@@ -1448,6 +1459,10 @@ if (heroDetails?.tagline) {
   if (gallerySection.children.length > 1) {
     box.append(gallerySection);
   }
+  
+    // CRITIC & USER REVIEWS
+  await renderReviews(box, movie, heroDetails);
+  
   if (movie.trailer_url) {
     const url = safeUrl(movie.trailer_url);
 
@@ -1483,6 +1498,266 @@ function addInfoSection(parent,label,value) {
   parent.append(section);
 }
 
+   /* =====================================
+   CRITIC & USER REVIEWS
+===================================== */
+
+async function renderReviews(parent, movie, heroDetails) {
+  const section = document.createElement("section");
+  section.className = "info-section";
+
+  const heading = document.createElement("div");
+  heading.className = "info-label";
+  heading.textContent = "REVIEWS & USER RATINGS";
+  section.append(heading);
+
+  // CRITIC REVIEWS
+  const criticHeading = document.createElement("h3");
+  criticHeading.textContent = "CRITIC REVIEWS";
+  section.append(criticHeading);
+
+  const critics = Array.isArray(heroDetails?.critics_reviews)
+    ? heroDetails.critics_reviews
+    : [];
+
+  if (!critics.length) {
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "No critic reviews added yet.";
+    section.append(empty);
+  }
+
+  critics.forEach(item => {
+    const card = document.createElement("div");
+    card.style.padding = "13px";
+    card.style.margin = "10px 0";
+    card.style.background = "var(--panel)";
+    card.style.border = "1px solid var(--line)";
+    card.style.borderRadius = "10px";
+
+    const name = document.createElement("strong");
+    name.textContent = item.critic_name || "Film Critic";
+
+    const publication = document.createElement("div");
+    publication.className = "muted";
+    publication.textContent = item.publication || "";
+
+    const rating = document.createElement("div");
+    rating.style.color = "var(--blue)";
+    rating.style.margin = "8px 0";
+    rating.textContent = "★ " + item.rating + "/10";
+
+    const review = document.createElement("p");
+    review.className = "info-value";
+    review.textContent = item.review_text || "";
+
+    card.append(name, publication, rating, review);
+    section.append(card);
+  });
+
+  // USER REVIEWS
+  const userHeading = document.createElement("h3");
+  userHeading.textContent = "USER REVIEWS";
+  section.append(userHeading);
+
+  const userReviewList = document.createElement("div");
+  section.append(userReviewList);
+
+  const reviewStatus = document.createElement("p");
+  reviewStatus.className = "notice";
+  reviewStatus.textContent = "Loading user reviews...";
+  section.append(reviewStatus);
+
+  try {
+    const result = await communityRequest(
+      "review_list",
+      { movie_id: movie.id }
+    );
+
+    const reviews = Array.isArray(result.reviews)
+      ? result.reviews
+      : [];
+
+    userReviewList.innerHTML = "";
+
+    if (reviews.length) {
+      const average =
+        reviews.reduce((sum, item) =>
+          sum + Number(item.rating || 0), 0
+        ) / reviews.length;
+
+      const averageText = document.createElement("div");
+      averageText.style.fontWeight = "bold";
+      averageText.style.color = "var(--blue)";
+      averageText.style.margin = "10px 0";
+      averageText.textContent =
+        "★ " + average.toFixed(1) + "/10 • " +
+        reviews.length + " User Reviews";
+
+      userReviewList.append(averageText);
+
+      reviews.forEach(item => {
+        const card = document.createElement("div");
+        card.style.padding = "12px";
+        card.style.margin = "10px 0";
+        card.style.background = "var(--panel)";
+        card.style.border = "1px solid var(--line)";
+        card.style.borderRadius = "10px";
+
+        const name = document.createElement("strong");
+        name.textContent = item.display_name || "CINEFLIX User";
+
+        const rating = document.createElement("div");
+        rating.style.color = "var(--blue)";
+        rating.style.margin = "6px 0";
+        rating.textContent = "★ " + item.rating + "/10";
+
+        const text = document.createElement("p");
+        text.className = "info-value";
+        text.textContent = item.review_text || "";
+
+        const date = document.createElement("div");
+        date.className = "muted";
+        date.textContent = item.created_at
+          ? new Date(item.created_at).toLocaleDateString()
+          : "";
+
+        card.append(name, rating, text, date);
+        userReviewList.append(card);
+      });
+
+      reviewStatus.textContent =
+        "Showing approved user reviews.";
+    } else {
+      reviewStatus.textContent =
+        "No user reviews yet. Be the first to review this movie!";
+    }
+
+  } catch (error) {
+    reviewStatus.textContent =
+      "Could not load user reviews: " + error.message;
+  }
+
+  // USER REVIEW FORM
+  const token = localStorage.getItem("cineflix_session");
+
+  if (!token) {
+    const accountNote = document.createElement("p");
+    accountNote.className = "notice";
+    accountNote.textContent =
+      "Create or restore your CINEFLIX account to submit a review.";
+
+    const accountButton = document.createElement("button");
+    accountButton.type = "button";
+    accountButton.textContent = "Set Up / Restore Account";
+    accountButton.addEventListener("click", openWatchlist);
+
+    section.append(accountNote, accountButton);
+
+  } else {
+    const formHeading = document.createElement("h3");
+    formHeading.textContent = "WRITE YOUR REVIEW";
+    section.append(formHeading);
+
+    const form = document.createElement("form");
+
+    const nameLabel = document.createElement("label");
+    nameLabel.textContent = "Your Display Name";
+
+    const nameInput = document.createElement("input");
+    nameInput.type = "text";
+    nameInput.maxLength = 40;
+    nameInput.required = true;
+    nameInput.placeholder = "Enter your display name";
+
+    const ratingLabel = document.createElement("label");
+    ratingLabel.textContent = "Your Rating (1–10)";
+
+    const ratingInput = document.createElement("input");
+    ratingInput.type = "number";
+    ratingInput.min = "1";
+    ratingInput.max = "10";
+    ratingInput.step = "0.5";
+    ratingInput.required = true;
+    ratingInput.placeholder = "Example: 8.5";
+
+    const reviewLabel = document.createElement("label");
+    reviewLabel.textContent = "Your Review";
+
+    const reviewInput = document.createElement("textarea");
+    reviewInput.rows = 5;
+    reviewInput.maxLength = 1500;
+    reviewInput.required = true;
+    reviewInput.placeholder = "Write your movie review...";
+
+    const submit = document.createElement("button");
+    submit.type = "submit";
+    submit.textContent = "Submit Review";
+
+    const submitStatus = document.createElement("p");
+    submitStatus.className = "muted";
+
+    form.append(
+      nameLabel,
+      nameInput,
+      ratingLabel,
+      ratingInput,
+      reviewLabel,
+      reviewInput,
+      submit,
+      submitStatus
+    );
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+
+      const rating = Number(ratingInput.value);
+
+      if (
+        !Number.isFinite(rating) ||
+        rating < 1 ||
+        rating > 10
+      ) {
+        submitStatus.textContent =
+          "Please enter a rating between 1 and 10.";
+        return;
+      }
+
+      submit.disabled = true;
+      submit.textContent = "Submitting...";
+
+      try {
+        await communityRequest(
+          "review_submit",
+          {
+            movie_id: movie.id,
+            display_name: nameInput.value.trim(),
+            rating,
+            review_text: reviewInput.value.trim()
+          },
+          token
+        );
+
+        form.reset();
+
+        submitStatus.textContent =
+          "Review submitted! It will appear after Admin approval.";
+
+      } catch (error) {
+        submitStatus.textContent = error.message;
+
+      } finally {
+        submit.disabled = false;
+        submit.textContent = "Submit Review";
+      }
+    });
+
+    section.append(form);
+  }
+
+  parent.append(section);
+   }
+   
 /* =====================================
    VIEWING OPTIONS PAGE
 ===================================== */
@@ -1758,6 +2033,15 @@ async function fillForm(movie) {
     )
     .join("\n");
   
+    // LOAD SAVED CRITIC REVIEWS
+  const criticReviews = heroDetails?.critics_reviews || [];
+
+  $("movieCriticReviews").value = criticReviews
+    .map(item =>
+      `${item.critic_name || ""} | ${item.publication || ""} | ${item.rating || ""} | ${item.review_text || ""}`
+    )
+    .join("\n");
+  
   // LOAD SAVED CAST & CREW
   const castCrew = heroDetails?.cast_crew || {};
 
@@ -1832,6 +2116,7 @@ function resetMovieForm() {
   $("movieTheatreLinks").value = "";
   $("movieVideos").value = "";
   $("moviePhotos").value = "";
+  $("movieCriticReviews").value = "";
   $("movieTopCast").value = "";
   $("movieDirector").value = "";
   $("movieProducer").value = "";
@@ -2030,6 +2315,32 @@ const extraDetails = {
       })
       .filter(Boolean)
   },
+  
+    critics_reviews: $("movieCriticReviews").value
+    .split("\n")
+    .map(line => {
+      const parts = line.split("|").map(v => v.trim());
+      const rating = Number(parts[2]);
+
+      if (
+        !parts[0] ||
+        !parts[1] ||
+        !parts[3] ||
+        !Number.isFinite(rating) ||
+        rating < 1 ||
+        rating > 10
+      ) {
+        return null;
+      }
+
+      return {
+        critic_name: parts[0],
+        publication: parts[1],
+        rating,
+        review_text: parts.slice(3).join(" | ")
+      };
+    })
+    .filter(Boolean),
   
   cast_crew: {
     top_cast: $("movieTopCast").value
