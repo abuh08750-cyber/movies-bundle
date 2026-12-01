@@ -214,7 +214,7 @@ module.exports = async function (req, res) {
       const reviews = await supabaseRequest(
         "cineflix_user_reviews?select=display_name,rating,review_text,created_at&movie_id=eq." +
         movieId +
-        "&status=eq.approved&order=created_at.desc&limit=100"
+        "&status=in.(approved,pending)&order=created_at.desc&limit=100"
       );
 
       return send(res, 200, {
@@ -353,7 +353,7 @@ module.exports = async function (req, res) {
         display_name: displayName,
         rating,
         review_text: reviewText,
-        status: "pending",
+        status: "approved",
         updated_at: new Date().toISOString()
       };
 
@@ -376,7 +376,7 @@ module.exports = async function (req, res) {
 
       return send(res, 200, {
         success: true,
-        message: "Review submitted for approval"
+        message: "Your review is now published."
       });
     }
 
