@@ -655,6 +655,52 @@ footer{
   <h3>Extra Engaging Sections</h3>
 </div>
 
+        
+<!-- AWARDS & NOMINATIONS -->
+<div class="full">
+  <h3>Awards & Nominations</h3>
+  <label>Awards (One Per Line)</label>
+  <textarea id="movieAwards" rows="5"
+    placeholder="Award | Category | Won/Nominated | Year | Recipient"></textarea>
+  <p class="muted">Format: Award | Category | Result | Year | Recipient</p>
+</div>
+
+<!-- FAMOUS DIALOGUES & QUOTES -->
+<div class="full">
+  <h3>Famous Dialogues & Quotes</h3>
+  <label>Dialogues (One Per Line)</label>
+  <textarea id="movieDialogues" rows="5"
+    placeholder="Character | Dialogue | Actor"></textarea>
+  <p class="muted">Format: Character | Dialogue | Actor</p>
+</div>
+
+<!-- FILMING LOCATIONS -->
+<div class="full">
+  <h3>Filming Locations</h3>
+  <label>Locations (One Per Line)</label>
+  <textarea id="movieFilmingLocations" rows="4"
+    placeholder="City | Country | Notes"></textarea>
+  <p class="muted">Format: City | Country | Notes</p>
+</div>
+
+<!-- MOVIE FAQs -->
+<div class="full">
+  <h3>Frequently Asked Questions (FAQs)</h3>
+  <label>Questions & Answers (One Per Line)</label>
+  <textarea id="movieFaqs" rows="5"
+    placeholder="Question | Answer"></textarea>
+  <p class="muted">Format: Question | Answer</p>
+</div>
+
+<!-- LATEST NEWS & ARTICLES -->
+<div class="full">
+  <h3>Latest News & Articles</h3>
+  <label>News Articles (One Per Line)</label>
+  <textarea id="movieLatestNews" rows="5"
+    placeholder="Title | Source | Date | URL"></textarea>
+  <p class="muted">Format: Title | Source | Date | URL</p>
+</div>
+        
 <div class="full">
   <label>Soundtrack / Songs (One Song Per Line)</label>
   <textarea
@@ -1930,6 +1976,267 @@ if (technicalSection.children.length > 1) {
     box.append(triviaSection);
   }
 
+    // =====================================
+  // AWARDS & NOMINATIONS
+  // =====================================
+
+  const awards = heroDetails?.awards_nominations || [];
+
+  if (awards.length) {
+    const section = document.createElement("section");
+    section.className = "info-section";
+
+    const heading = document.createElement("div");
+    heading.className = "info-label";
+    heading.textContent = "AWARDS & NOMINATIONS";
+
+    section.append(heading);
+
+    awards.forEach(item => {
+      const card = document.createElement("div");
+      card.style.padding = "12px";
+      card.style.margin = "8px 0";
+      card.style.background = "var(--panel)";
+      card.style.border = "1px solid var(--line)";
+      card.style.borderRadius = "10px";
+
+      const award = document.createElement("strong");
+      award.textContent = item.award || "Award";
+
+      const category = document.createElement("div");
+      category.className = "info-value";
+      category.textContent = item.category || "";
+
+      const result = document.createElement("div");
+      result.className = "muted";
+      result.style.marginTop = "6px";
+      result.textContent = [
+        item.result,
+        item.year,
+        item.recipient
+      ].filter(Boolean).join(" • ");
+
+      card.append(award, category, result);
+      section.append(card);
+    });
+
+    box.append(section);
+  }
+
+
+  // =====================================
+  // FAMOUS DIALOGUES & QUOTES
+  // =====================================
+
+  const dialogues = heroDetails?.famous_dialogues || [];
+
+  if (dialogues.length) {
+    const section = document.createElement("section");
+    section.className = "info-section";
+
+    const heading = document.createElement("div");
+    heading.className = "info-label";
+    heading.textContent = "FAMOUS DIALOGUES & QUOTES";
+
+    section.append(heading);
+
+    dialogues.forEach(item => {
+      const card = document.createElement("div");
+      card.style.padding = "12px";
+      card.style.margin = "8px 0";
+      card.style.background = "var(--panel)";
+      card.style.border = "1px solid var(--line)";
+      card.style.borderRadius = "10px";
+
+      const quote = document.createElement("p");
+      quote.className = "info-value";
+      quote.textContent = "“" + (item.dialogue || "") + "”";
+
+      const details = document.createElement("div");
+      details.className = "muted";
+      details.style.marginTop = "8px";
+      details.textContent = [
+        item.character ? "Character: " + item.character : "",
+        item.actor ? "Actor: " + item.actor : ""
+      ].filter(Boolean).join(" • ");
+
+      const copyButton = document.createElement("button");
+      copyButton.type = "button";
+      copyButton.textContent = "COPY DIALOGUE";
+
+      copyButton.addEventListener("click", async () => {
+        const textToCopy = item.dialogue || "";
+
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(textToCopy);
+          } else {
+            const temp = document.createElement("textarea");
+            temp.value = textToCopy;
+            temp.style.position = "fixed";
+            temp.style.opacity = "0";
+            document.body.append(temp);
+            temp.select();
+
+            const copied = document.execCommand("copy");
+            temp.remove();
+
+            if (!copied) throw new Error("Copy failed");
+          }
+
+          copyButton.textContent = "COPIED!";
+        } catch (error) {
+          copyButton.textContent = "COPY FAILED";
+        }
+      });
+
+      card.append(quote, details, copyButton);
+      section.append(card);
+    });
+
+    box.append(section);
+  }
+
+
+  // =====================================
+  // FILMING LOCATIONS
+  // =====================================
+
+  const locations = heroDetails?.filming_locations || [];
+
+  if (locations.length) {
+    const section = document.createElement("section");
+    section.className = "info-section";
+
+    const heading = document.createElement("div");
+    heading.className = "info-label";
+    heading.textContent = "FILMING LOCATIONS";
+
+    section.append(heading);
+
+    locations.forEach(item => {
+      const card = document.createElement("div");
+      card.style.padding = "12px";
+      card.style.margin = "8px 0";
+      card.style.background = "var(--panel)";
+      card.style.border = "1px solid var(--line)";
+      card.style.borderRadius = "10px";
+
+      const place = document.createElement("strong");
+      place.textContent = [
+        item.city,
+        item.country
+      ].filter(Boolean).join(", ");
+
+      const notes = document.createElement("p");
+      notes.className = "muted";
+      notes.textContent = item.notes || "";
+
+      card.append(place, notes);
+      section.append(card);
+    });
+
+    box.append(section);
+  }
+
+
+  // =====================================
+  // MOVIE FAQS
+  // =====================================
+
+  const faqs = heroDetails?.movie_faqs || [];
+
+  if (faqs.length) {
+    const section = document.createElement("section");
+    section.className = "info-section";
+
+    const heading = document.createElement("div");
+    heading.className = "info-label";
+    heading.textContent = "FREQUENTLY ASKED QUESTIONS";
+
+    section.append(heading);
+
+    faqs.forEach(item => {
+      const details = document.createElement("details");
+      details.style.padding = "12px";
+      details.style.margin = "8px 0";
+      details.style.background = "var(--panel)";
+      details.style.border = "1px solid var(--line)";
+      details.style.borderRadius = "10px";
+
+      const question = document.createElement("summary");
+      question.style.cursor = "pointer";
+      question.style.fontWeight = "bold";
+      question.textContent = item.question || "";
+
+      const answer = document.createElement("p");
+      answer.className = "info-value";
+      answer.textContent = item.answer || "";
+
+      details.append(question, answer);
+      section.append(details);
+    });
+
+    box.append(section);
+  }
+
+
+  // =====================================
+  // LATEST NEWS & ARTICLES
+  // =====================================
+
+  const newsItems = heroDetails?.latest_news || [];
+
+  if (newsItems.length) {
+    const section = document.createElement("section");
+    section.className = "info-section";
+
+    const heading = document.createElement("div");
+    heading.className = "info-label";
+    heading.textContent = "LATEST NEWS & ARTICLES";
+
+    section.append(heading);
+
+    newsItems.forEach(item => {
+      const card = document.createElement("div");
+      card.style.padding = "12px";
+      card.style.margin = "8px 0";
+      card.style.background = "var(--panel)";
+      card.style.border = "1px solid var(--line)";
+      card.style.borderRadius = "10px";
+
+      const title = document.createElement("strong");
+      title.textContent = item.title || "";
+
+      const meta = document.createElement("div");
+      meta.className = "muted";
+      meta.style.margin = "6px 0";
+      meta.textContent = [
+        item.source,
+        item.date
+      ].filter(Boolean).join(" • ");
+
+      card.append(title, meta);
+
+      const url = safeUrl(item.url || "");
+
+      if (url !== "#") {
+        const link = document.createElement("a");
+        link.href = url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "READ ARTICLE";
+        link.style.color = "var(--blue)";
+
+        card.append(link);
+      }
+
+      section.append(card);
+    });
+
+    box.append(section);
+  }
+  
   // MORE LIKE THIS - AUTOMATIC RECOMMENDATIONS
   const currentGenres = (movie.genre || "")
     .split(",")
@@ -2618,7 +2925,74 @@ $("movieProductionHouse").value =
         `${item.type || ""} | ${item.text || ""}`
       )
       .join("\n");
-    
+
+    // LOAD AWARDS & NOMINATIONS
+  const awardsData = heroDetails?.awards_nominations || [];
+
+  $("movieAwards").value = awardsData
+    .map(item =>
+      [
+        item.award || "",
+        item.category || "",
+        item.result || "",
+        item.year || "",
+        item.recipient || ""
+      ].join(" | ")
+    )
+    .join("\n");
+
+  // LOAD FAMOUS DIALOGUES
+  const dialoguesData = heroDetails?.famous_dialogues || [];
+
+  $("movieDialogues").value = dialoguesData
+    .map(item =>
+      [
+        item.character || "",
+        item.dialogue || "",
+        item.actor || ""
+      ].join(" | ")
+    )
+    .join("\n");
+
+  // LOAD FILMING LOCATIONS
+  const locationsData = heroDetails?.filming_locations || [];
+
+  $("movieFilmingLocations").value = locationsData
+    .map(item =>
+      [
+        item.city || "",
+        item.country || "",
+        item.notes || ""
+      ].join(" | ")
+    )
+    .join("\n");
+
+  // LOAD MOVIE FAQS
+  const faqsData = heroDetails?.movie_faqs || [];
+
+  $("movieFaqs").value = faqsData
+    .map(item =>
+      [
+        item.question || "",
+        item.answer || ""
+      ].join(" | ")
+    )
+    .join("\n");
+
+  // LOAD LATEST NEWS
+  const newsData = heroDetails?.latest_news || [];
+
+  $("movieLatestNews").value = newsData
+    .map(item =>
+      [
+        item.title || "",
+        item.source || "",
+        item.date || "",
+        item.url || ""
+      ].join(" | ")
+    )
+    .join("\n");
+  
   $("movieShortSynopsis").value =
     heroDetails?.short_synopsis || "";
 
@@ -2750,6 +3124,12 @@ function resetMovieForm() {
   // RESET EXTRA ENGAGING SECTIONS
   $("movieSoundtrack").value = "";
   $("movieTriviaGoofs").value = "";
+    // RESET AWARDS & NEW MOVIE SECTIONS
+  $("movieAwards").value = "";
+  $("movieDialogues").value = "";
+  $("movieFilmingLocations").value = "";
+  $("movieFaqs").value = "";
+  $("movieLatestNews").value = "";
   $("movieShortSynopsis").value = "";
   $("movieDetailedPlot").value = "";
   $("movieOttLinks").value = "";
@@ -2987,6 +3367,89 @@ const extraDetails = {
       })
       .filter(Boolean)
   },
+
+    // SAVE AWARDS & NOMINATIONS
+  awards_nominations: $("movieAwards").value
+    .split("\n")
+    .map(line => {
+      const parts = line.split("|").map(v => v.trim());
+
+      if (!parts[0] || !parts[1]) return null;
+
+      return {
+        award: parts[0],
+        category: parts[1],
+        result: parts[2] || "",
+        year: parts[3] || "",
+        recipient: parts.slice(4).join(" | ")
+      };
+    })
+    .filter(Boolean),
+
+  // SAVE FAMOUS DIALOGUES
+  famous_dialogues: $("movieDialogues").value
+    .split("\n")
+    .map(line => {
+      const parts = line.split("|").map(v => v.trim());
+
+      if (!parts[1]) return null;
+
+      return {
+        character: parts[0] || "",
+        dialogue: parts.slice(1, -1).join(" | ") || parts[1],
+        actor: parts.length > 2 ? parts[parts.length - 1] : ""
+      };
+    })
+    .filter(Boolean),
+
+  // SAVE FILMING LOCATIONS
+  filming_locations: $("movieFilmingLocations").value
+    .split("\n")
+    .map(line => {
+      const parts = line.split("|").map(v => v.trim());
+
+      if (!parts[0]) return null;
+
+      return {
+        city: parts[0],
+        country: parts[1] || "",
+        notes: parts.slice(2).join(" | ")
+      };
+    })
+    .filter(Boolean),
+
+  // SAVE MOVIE FAQS
+  movie_faqs: $("movieFaqs").value
+    .split("\n")
+    .map(line => {
+      const parts = line.split("|").map(v => v.trim());
+
+      if (!parts[0] || !parts[1]) return null;
+
+      return {
+        question: parts[0],
+        answer: parts.slice(1).join(" | ")
+      };
+    })
+    .filter(Boolean),
+
+  // SAVE LATEST NEWS
+  latest_news: $("movieLatestNews").value
+    .split("\n")
+    .map(line => {
+      const parts = line.split("|").map(v => v.trim());
+      const url = safeUrl(parts[3] || "");
+
+      if (!parts[0] || url === "#") return null;
+
+      return {
+        title: parts[0],
+        source: parts[1] || "",
+        date: parts[2] || "",
+        url: url
+      };
+    })
+    .filter(Boolean),
   
   imdb_rating: $("movieImdb").value
     ? Number($("movieImdb").value)
