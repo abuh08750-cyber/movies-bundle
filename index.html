@@ -98,56 +98,138 @@ header{
   border:1px solid #31516f;
   text-decoration:none;
   color:white;
-  background:#101827;
+
+/* =====================================
+   CINEFLIX SPONSORED AD DESIGN
+===================================== */
+
+.sponsored-ad-card {
+  width: 100%;
+  margin-bottom: 28px;
+  overflow: hidden;
+  border: 1px solid #24344d;
+  border-radius: 20px;
+  background: #101827;
 }
 
-.sponsored-hero img {
-  position:absolute;
-  inset:0;
-  width:100%;
-  height:100%;
-  object-fit:cover;
+.sponsored-ad-banner {
+  position: relative;
+  display: block;
+  width: 100%;
+  background: #080d16;
+  overflow: hidden;
+  text-decoration: none;
 }
 
-.sponsored-hero-content {
-  position:relative;
-  z-index:1;
-  max-width:750px;
-  padding:18px;
-  border-radius:12px;
-  background:linear-gradient(90deg,#000d,#0007);
+.sponsored-ad-banner img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 5;
+  object-fit: contain;
 }
 
-.sponsored-label {
-  display:inline-block;
-  padding:5px 10px;
-  margin-bottom:10px;
-  border-radius:6px;
-  background:#58c7ff;
-  color:#061321;
-  font-size:11px;
-  font-weight:900;
+.sponsored-ad-arrow {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(130,130,130,0.85);
+  color: white;
+  font-size: 32px;
+  line-height: 1;
 }
 
-.sponsored-hero h2 {
-  margin:5px 0 10px;
-  font-size:clamp(25px,5vw,40px);
+.sponsored-ad-info {
+  padding: 20px 22px;
 }
 
-.sponsored-hero p {
-  margin:0;
-  color:#e5edf7;
-  line-height:1.6;
+.sponsored-ad-description {
+  margin: 0 0 22px;
+  color: #f4f8ff;
+  font-size: 19px;
+  line-height: 1.55;
+}
+
+.sponsored-ad-company {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.sponsored-ad-logo {
+  width: 54px;
+  height: 54px;
+  min-width: 54px;
+  border-radius: 50%;
+  object-fit: contain;
+  background: white;
+  padding: 3px;
+}
+
+.sponsored-ad-company-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sponsored-ad-company-name {
+  color: #f4f8ff;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.sponsored-ad-label {
+  color: #b9c3d2;
+  font-size: 14px;
+}
+
+.sponsored-ad-more {
+  margin-left: auto;
+  color: #aeb8c8;
+  font-size: 25px;
+  letter-spacing: 2px;
 }
 
 @media(max-width:600px) {
-  .sponsored-hero {
-    min-height:210px;
-    padding:15px;
+  .sponsored-ad-card {
+    border-radius: 16px;
   }
 
-  .sponsored-hero-content {
-    padding:13px;
+  .sponsored-ad-banner img {
+    aspect-ratio: 16 / 5;
+  }
+
+  .sponsored-ad-arrow {
+    width: 40px;
+    height: 40px;
+    right: 11px;
+    bottom: 11px;
+    font-size: 27px;
+  }
+
+  .sponsored-ad-info {
+    padding: 15px;
+  }
+
+  .sponsored-ad-description {
+    font-size: 16px;
+    margin-bottom: 17px;
+  }
+
+  .sponsored-ad-logo {
+    width: 46px;
+    height: 46px;
+    min-width: 46px;
+  }
+
+  .sponsored-ad-company-name {
+    font-size: 15px;
   }
   }
   
@@ -439,40 +521,56 @@ footer{
 
   <h3>Hero Advertisement Manager</h3>
 
-  <form id="heroAdForm">
-    <label>Company Name</label>
-    <input id="heroAdCompany" type="text" required>
+<form id="heroAdForm">
 
-    <label>Advertisement Description</label>
-    <textarea id="heroAdDescription" required></textarea>
+  <label>Company Name</label>
+  <input id="heroAdCompany" type="text" required>
 
-    <label>Banner Image Upload</label>
-    <input
-      id="heroAdImage"
-      type="file"
-      accept="image/jpeg,image/png,image/webp">
+  <label>Advertisement Description</label>
+  <textarea id="heroAdDescription" required></textarea>
 
-    <label>Company Website URL</label>
-    <input id="heroAdUrl" type="url" required
-      placeholder="https://example.com">
+  <label>Banner Image Upload</label>
+  <input
+    id="heroAdImage"
+    type="file"
+    accept="image/jpeg,image/png,image/webp">
 
-    <label>Start Date</label>
-    <input id="heroAdStart" type="date" required>
+  <label>Company Logo Upload (Optional)</label>
+  <input
+    id="heroAdLogo"
+    type="file"
+    accept="image/jpeg,image/png,image/webp">
 
-    <label>End Date</label>
-    <input id="heroAdEnd" type="date" required>
+  <label>Company Website URL</label>
+  <input
+    id="heroAdUrl"
+    type="url"
+    required
+    placeholder="https://example.com">
 
-    <label class="check-item">
-      <input id="heroAdActive" type="checkbox">
-      Advertisement Active
-    </label>
+  <label>Start Date</label>
+  <input id="heroAdStart" type="date" required>
 
-    <button type="submit">Save Advertisement</button>
-    <button type="button" class="secondary"
-      id="heroAdDisable">Deactivate Advertisement</button>
+  <label>End Date</label>
+  <input id="heroAdEnd" type="date" required>
 
-    <p id="heroAdStatus" class="muted"></p>
-  </form>
+  <label class="check-item">
+    <input id="heroAdActive" type="checkbox">
+    Advertisement Active
+  </label>
+
+  <button type="submit">Save Advertisement</button>
+
+  <button
+    type="button"
+    class="secondary"
+    id="heroAdDisable">
+    Deactivate Advertisement
+  </button>
+
+  <p id="heroAdStatus" class="muted"></p>
+
+</form>
   
   <h3>Add / Edit Movie</h3>
 
@@ -2843,8 +2941,12 @@ $("logoutBtn").addEventListener("click",async () => {
   goHome();
 });
 
-   // HERO AD: LOAD SAVED SETTINGS
+// =====================================
+// HERO AD: LOAD SAVED SETTINGS
+// =====================================
+
 async function loadHeroAd() {
+
   const { data, error } = await db
     .from("hero_ad_settings")
     .select("*")
@@ -2858,19 +2960,38 @@ async function loadHeroAd() {
 
   if (!data) return;
 
-  $("heroAdCompany").value = data.company_name || "";
-  $("heroAdDescription").value = data.description || "";
-  $("heroAdUrl").value = data.target_url || "";
-  $("heroAdStart").value = data.start_date || "";
-  $("heroAdEnd").value = data.end_date || "";
-  $("heroAdActive").checked = data.is_active === true;
+  $("heroAdCompany").value =
+    data.company_name || "";
 
-  window.savedHeroAdImage = data.image_url || "";
-   }
+  $("heroAdDescription").value =
+    data.description || "";
 
-   
+  $("heroAdUrl").value =
+    data.target_url || "";
+
+  $("heroAdStart").value =
+    data.start_date || "";
+
+  $("heroAdEnd").value =
+    data.end_date || "";
+
+  $("heroAdActive").checked =
+    data.is_active === true;
+
+  window.savedHeroAdImage =
+    data.image_url || "";
+
+  window.savedHeroAdLogo =
+    data.logo_url || "";
+}
+
+
+// =====================================
 // HERO AD: SAVE ADVERTISEMENT
+// =====================================
+
 $("heroAdForm").addEventListener("submit", async event => {
+
   event.preventDefault();
 
   if (!isAdmin) {
@@ -2878,51 +2999,102 @@ $("heroAdForm").addEventListener("submit", async event => {
     return;
   }
 
-  const company = $("heroAdCompany").value.trim();
-  const description = $("heroAdDescription").value.trim();
-  const targetUrl = safeUrl($("heroAdUrl").value.trim());
-  const startDate = $("heroAdStart").value;
-  const endDate = $("heroAdEnd").value;
-  const active = $("heroAdActive").checked;
-  const file = $("heroAdImage").files[0];
+  const company =
+    $("heroAdCompany").value.trim();
 
-  const status = $("heroAdStatus");
-  status.textContent = "Saving advertisement...";
+  const description =
+    $("heroAdDescription").value.trim();
+
+  const targetUrl =
+    safeUrl($("heroAdUrl").value.trim());
+
+  const startDate =
+    $("heroAdStart").value;
+
+  const endDate =
+    $("heroAdEnd").value;
+
+  const active =
+    $("heroAdActive").checked;
+
+  const bannerFile =
+    $("heroAdImage").files[0];
+
+  const logoFile =
+    $("heroAdLogo").files[0];
+
+  const status =
+    $("heroAdStatus");
+
+  status.textContent =
+    "Saving advertisement...";
 
   if (!company || !description || targetUrl === "#") {
-    status.textContent = "Please enter valid advertisement details and website URL.";
+
+    status.textContent =
+      "Please enter valid advertisement details and website URL.";
+
     return;
   }
 
-  if (!startDate || !endDate || endDate < startDate) {
-    status.textContent = "Please check the advertisement dates.";
+  if (
+    !startDate ||
+    !endDate ||
+    endDate < startDate
+  ) {
+
+    status.textContent =
+      "Please check the advertisement dates.";
+
     return;
   }
 
-  let imageUrl = window.savedHeroAdImage || "";
+  let imageUrl =
+    window.savedHeroAdImage || "";
+
+  let logoUrl =
+    window.savedHeroAdLogo || "";
 
   try {
-    if (file) {
-      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-        status.textContent = "Select a JPG, PNG or WEBP image.";
+
+    // BANNER IMAGE UPLOAD
+
+    if (bannerFile) {
+
+      if (
+        !["image/jpeg", "image/png", "image/webp"]
+        .includes(bannerFile.type)
+      ) {
+
+        status.textContent =
+          "Select a JPG, PNG or WEBP banner.";
+
         return;
       }
 
-      if (file.size > 5 * 1024 * 1024) {
-        status.textContent = "Image must be 5 MB or smaller.";
+      if (bannerFile.size > 5 * 1024 * 1024) {
+
+        status.textContent =
+          "Banner image must be 5 MB or smaller.";
+
         return;
       }
 
-      const safeName = file.name.replace(
-        /[^a-zA-Z0-9._-]/g,
-        "_"
-      );
+      const safeName =
+        bannerFile.name.replace(
+          /[^a-zA-Z0-9._-]/g,
+          "_"
+        );
 
-      const path = "hero-ad-" + Date.now() + "-" + safeName;
+      const path =
+        "hero-ad-" + Date.now() + "-" + safeName;
 
-      const { error: uploadError } = await db.storage
-        .from("movie-posters")
-        .upload(path, file, { upsert: false });
+      const { error: uploadError } =
+        await db.storage
+          .from("movie-posters")
+          .upload(path, bannerFile, {
+            upsert: false
+          });
 
       if (uploadError) throw uploadError;
 
@@ -2931,38 +3103,116 @@ $("heroAdForm").addEventListener("submit", async event => {
         .getPublicUrl(path).data.publicUrl;
     }
 
+
+    // COMPANY LOGO UPLOAD
+
+    if (logoFile) {
+
+      if (
+        !["image/jpeg", "image/png", "image/webp"]
+        .includes(logoFile.type)
+      ) {
+
+        status.textContent =
+          "Select a JPG, PNG or WEBP company logo.";
+
+        return;
+      }
+
+      if (logoFile.size > 5 * 1024 * 1024) {
+
+        status.textContent =
+          "Company logo must be 5 MB or smaller.";
+
+        return;
+      }
+
+      const safeLogoName =
+        logoFile.name.replace(
+          /[^a-zA-Z0-9._-]/g,
+          "_"
+        );
+
+      const logoPath =
+        "hero-logo-" + Date.now() + "-" + safeLogoName;
+
+      const { error: logoUploadError } =
+        await db.storage
+          .from("movie-posters")
+          .upload(logoPath, logoFile, {
+            upsert: false
+          });
+
+      if (logoUploadError) throw logoUploadError;
+
+      logoUrl = db.storage
+        .from("movie-posters")
+        .getPublicUrl(logoPath).data.publicUrl;
+    }
+
+
+    // CHECK BANNER
+
     if (!imageUrl || safeUrl(imageUrl) === "#") {
-      status.textContent = "Please upload a banner image.";
+
+      status.textContent =
+        "Please upload a banner image.";
+
       return;
     }
+
+
+    // SAVE SETTINGS TO SUPABASE
 
     const { error } = await db
       .from("hero_ad_settings")
       .upsert({
+
         id: 1,
+
         company_name: company,
+
         description: description,
+
         image_url: imageUrl,
+
+        logo_url: logoUrl,
+
         target_url: targetUrl,
+
         start_date: startDate,
+
         end_date: endDate,
+
         is_active: active,
+
         updated_at: new Date().toISOString()
+
       });
 
     if (error) throw error;
 
+
     window.savedHeroAdImage = imageUrl;
 
-    status.textContent = "Advertisement saved successfully!";
+    window.savedHeroAdLogo = logoUrl;
+
+    status.textContent =
+      "Advertisement saved successfully!";
 
     await loadHeroAd();
+
     await loadPublicHeroAd();
 
   } catch (error) {
+
     console.error(error);
-    status.textContent = "Save failed: " + error.message;
+
+    status.textContent =
+      "Save failed: " + error.message;
+
   }
+
 });
 
 
