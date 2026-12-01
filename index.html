@@ -546,6 +546,33 @@ footer{
   <input id="movieProductionHouse" type="text"
     placeholder="Production company names">
 </div>
+
+        
+<!-- EXTRA ENGAGING SECTIONS -->
+
+<div class="full">
+  <h3>Extra Engaging Sections</h3>
+</div>
+
+<div class="full">
+  <label>Soundtrack / Songs (One Song Per Line)</label>
+  <textarea
+    id="movieSoundtrack"
+    rows="5"
+    placeholder="Song Name | Singer | Composer
+Another Song | Singer Name | Composer Name"></textarea>
+  <p class="muted">Format: Song Name | Singer | Composer</p>
+</div>
+
+<div class="full">
+  <label>Trivia & Goofs (One Per Line)</label>
+  <textarea
+    id="movieTriviaGoofs"
+    rows="6"
+    placeholder="Trivia | Interesting behind-the-scenes fact
+Goof | A noticeable movie continuity mistake"></textarea>
+  <p class="muted">Format: Trivia or Goof | Description</p>
+</div>
         
 <div class="full">
   <label>Short Synopsis</label>
@@ -1564,7 +1591,149 @@ if (technicalSection.children.length > 1) {
   if (gallerySection.children.length > 1) {
     box.append(gallerySection);
   }
+
   
+  // EXTRA ENGAGING SECTIONS
+  const engagingData =
+    heroDetails?.engaging_sections || {};
+
+  // SOUNDTRACK / SONGS
+  const songs = engagingData.soundtrack || [];
+
+  if (songs.length) {
+    const songsSection = document.createElement("section");
+    songsSection.className = "info-section";
+
+    const songsHeading = document.createElement("div");
+    songsHeading.className = "info-label";
+    songsHeading.textContent = "SOUNDTRACK / SONGS";
+
+    songsSection.append(songsHeading);
+
+    songs.forEach(song => {
+      const item = document.createElement("div");
+      item.style.padding = "12px";
+      item.style.margin = "8px 0";
+      item.style.background = "var(--panel)";
+      item.style.border = "1px solid var(--line)";
+      item.style.borderRadius = "10px";
+
+      const title = document.createElement("strong");
+      title.textContent = "♫ " + song.title;
+
+      const details = document.createElement("div");
+      details.className = "muted";
+      details.style.marginTop = "6px";
+      details.textContent = [
+        song.singer ? "Singer: " + song.singer : "",
+        song.composer ? "Composer: " + song.composer : ""
+      ].filter(Boolean).join(" • ");
+
+      item.append(title, details);
+      songsSection.append(item);
+    });
+
+    box.append(songsSection);
+  }
+
+  // TRIVIA & GOOFS
+  const triviaItems = engagingData.trivia_goofs || [];
+
+  if (triviaItems.length) {
+    const triviaSection = document.createElement("section");
+    triviaSection.className = "info-section";
+
+    const triviaHeading = document.createElement("div");
+    triviaHeading.className = "info-label";
+    triviaHeading.textContent = "TRIVIA & GOOFS";
+
+    triviaSection.append(triviaHeading);
+
+    triviaItems.forEach(item => {
+      const card = document.createElement("div");
+      card.style.padding = "12px";
+      card.style.margin = "8px 0";
+      card.style.background = "var(--panel)";
+      card.style.border = "1px solid var(--line)";
+      card.style.borderRadius = "10px";
+
+      const type = document.createElement("strong");
+      type.textContent =
+        item.type === "Goof" ? "🎬 GOOF" : "💡 TRIVIA";
+
+      const description = document.createElement("p");
+      description.className = "info-value";
+      description.textContent = item.text || "";
+
+      card.append(type, description);
+      triviaSection.append(card);
+    });
+
+    box.append(triviaSection);
+  }
+
+  // MORE LIKE THIS - AUTOMATIC RECOMMENDATIONS
+  const currentGenres = (movie.genre || "")
+    .split(",")
+    .map(value => value.trim().toLowerCase())
+    .filter(Boolean);
+
+  const currentActors = (movie.starcast || "")
+    .split(",")
+    .map(value => value.trim().toLowerCase())
+    .filter(Boolean);
+
+  const similarMovies = movies
+    .filter(item =>
+      item.id !== movie.id &&
+      item.status === "published"
+    )
+    .map(item => {
+      const otherGenres = (item.genre || "")
+        .split(",")
+        .map(value => value.trim().toLowerCase());
+
+      const otherActors = (item.starcast || "")
+        .split(",")
+        .map(value => value.trim().toLowerCase());
+
+      const genreScore = currentGenres.filter(value =>
+        otherGenres.includes(value)
+      ).length;
+
+      const actorScore = currentActors.filter(value =>
+        otherActors.includes(value)
+      ).length;
+
+      return {
+        movie: item,
+        score: genreScore + (actorScore * 2)
+      };
+    })
+    .filter(item => item.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 6);
+
+  if (similarMovies.length) {
+    const similarSection = document.createElement("section");
+
+    const similarHeading = document.createElement("h2");
+    similarHeading.className = "section-title";
+    similarHeading.textContent = "MORE LIKE THIS";
+
+    const similarGrid = document.createElement("div");
+    similarGrid.className = "grid";
+
+    similarMovies.forEach(item => {
+      similarGrid.append(
+        createMovieCard(item.movie)
+      );
+    });
+
+    similarSection.append(similarHeading, similarGrid);
+    box.append(similarSection);
+   }
+        
     // CRITIC & USER REVIEWS
   await renderReviews(box, movie, heroDetails);
   
@@ -2134,7 +2303,26 @@ $("movieDubbedLanguages").value =
 
 $("movieProductionHouse").value =
   boxOfficeTechnical.production_house || "";
+
   
+  // LOAD SAVED EXTRA ENGAGING SECTIONS
+  const engagingData =
+    heroDetails?.engaging_sections || {};
+
+  $("movieSoundtrack").value =
+    (engagingData.soundtrack || [])
+      .map(item =>
+        `${item.title || ""} | ${item.singer || ""} | ${item.composer || ""}`
+      )
+      .join("\n");
+
+  $("movieTriviaGoofs").value =
+    (engagingData.trivia_goofs || [])
+      .map(item =>
+        `${item.type || ""} | ${item.text || ""}`
+      )
+      .join("\n");
+    
   $("movieShortSynopsis").value =
     heroDetails?.short_synopsis || "";
 
@@ -2252,6 +2440,9 @@ function resetMovieForm() {
   $("movieOriginalLanguage").value = "";
   $("movieDubbedLanguages").value = "";
   $("movieProductionHouse").value = "";
+  // RESET EXTRA ENGAGING SECTIONS
+  $("movieSoundtrack").value = "";
+  $("movieTriviaGoofs").value = "";
   $("movieShortSynopsis").value = "";
   $("movieDetailedPlot").value = "";
   $("movieOttLinks").value = "";
@@ -2398,6 +2589,46 @@ const extraDetails = {
     original_language: $("movieOriginalLanguage").value.trim(),
     dubbed_languages: $("movieDubbedLanguages").value.trim(),
     production_house: $("movieProductionHouse").value.trim()
+  },
+
+  
+  // SAVE EXTRA ENGAGING SECTIONS
+  engaging_sections: {
+    soundtrack: $("movieSoundtrack").value
+      .split("\n")
+      .map(line => {
+        const parts = line.split("|").map(v => v.trim());
+
+        if (!parts[0]) return null;
+
+        return {
+          title: parts[0],
+          singer: parts[1] || "",
+          composer: parts[2] || ""
+        };
+      })
+      .filter(Boolean),
+
+    trivia_goofs: $("movieTriviaGoofs").value
+      .split("\n")
+      .map(line => {
+        const parts = line.split("|").map(v => v.trim());
+        const type = (parts[0] || "").toLowerCase();
+        const description = parts.slice(1).join(" | ");
+
+        if (
+          !["trivia", "goof"].includes(type) ||
+          !description
+        ) {
+          return null;
+        }
+
+        return {
+          type: type === "goof" ? "Goof" : "Trivia",
+          text: description
+        };
+      })
+      .filter(Boolean)
   },
   
   imdb_rating: $("movieImdb").value
