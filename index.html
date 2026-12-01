@@ -4259,25 +4259,43 @@ db.auth.onAuthStateChange((event,session) => {
 });
 
    
+// =====================================
 // PUBLIC HERO ADVERTISEMENT
+// =====================================
+
 async function loadPublicHeroAd() {
+
   const defaultHero = $("defaultHero");
+
   const adDisplay = $("heroAdDisplay");
 
   adDisplay.style.display = "none";
+
   defaultHero.style.display = "";
 
   const { data, error } = await db
     .from("hero_ad_settings")
-    .select("company_name,description,image_url,target_url,start_date,end_date,is_active")
+    .select(`
+      company_name,
+      description,
+      image_url,
+      logo_url,
+      target_url,
+      start_date,
+      end_date,
+      is_active
+    `)
     .eq("id", 1)
     .eq("is_active", true)
     .maybeSingle();
 
   if (error || !data) return;
 
-  // Local date in YYYY-MM-DD format
+
+  // CHECK ADVERTISEMENT DATES
+
   const now = new Date();
+
   const today =
     now.getFullYear() + "-" +
     String(now.getMonth() + 1).padStart(2, "0") + "-" +
@@ -4292,42 +4310,193 @@ async function loadPublicHeroAd() {
     return;
   }
 
+
+  // VALIDATE URLS
+
   const imageUrl = safeUrl(data.image_url);
+
   const targetUrl = safeUrl(data.target_url);
 
-  if (imageUrl === "#" || targetUrl === "#") return;
+  if (
+    imageUrl === "#" ||
+    targetUrl === "#"
+  ) {
+    return;
+  }
 
-  const banner = document.createElement("a");
-  banner.className = "sponsored-hero";
-  banner.href = targetUrl;
-  banner.target = "_blank";
-  banner.rel = "noopener noreferrer";
 
-  const image = document.createElement("img");
-  image.src = imageUrl;
-  image.alt = data.company_name || "Sponsored advertisement";
+  // CREATE MAIN CARD
 
-  const content = document.createElement("div");
-  content.className = "sponsored-hero-content";
+  const card = document.createElement("div");
 
-  const label = document.createElement("span");
-  label.className = "sponsored-label";
-  label.textContent = "SPONSORED";
+  card.className = "sponsored-ad-card";
 
-  const heading = document.createElement("h2");
-  heading.textContent = data.company_name || "";
+
+  // CLICKABLE BANNER
+
+  const bannerLink = document.createElement("a");
+
+  bannerLink.className = "sponsored-ad-banner";
+
+  bannerLink.href = targetUrl;
+
+  bannerLink.target = "_blank";
+
+  bannerLink.rel = "noopener noreferrer";
+
+
+  // BANNER IMAGE
+
+  const bannerImage = document.createElement("img");
+
+  bannerImage.src = imageUrl;
+
+  bannerImage.alt =
+    data.company_name || "Sponsored advertisement";
+
+  bannerImage.loading = "eager";
+
+
+  // BOTTOM RIGHT ARROW
+
+  const arrow = document.createElement("span");
+
+  arrow.className = "sponsored-ad-arrow";
+
+  arrow.textContent = "↗";
+
+  bannerLink.append(bannerImage, arrow);
+
+
+  // AD INFORMATION SECTION
+
+  const info = document.createElement("div");
+
+  info.className = "sponsored-ad-info";
+
+
+  // AD DESCRIPTION
 
   const description = document.createElement("p");
+
+  description.className = "sponsored-ad-description";
+
   description.textContent = data.description || "";
 
-  content.append(label, heading, description);
-  banner.append(image, content);
 
-  adDisplay.replaceChildren(banner);
+  // COMPANY ROW
+
+  const companyRow = document.createElement("div");
+
+  companyRow.className = "sponsored-ad-company";
+
+
+  // COMPANY LOGO
+
+  const logo = document.createElement("img");
+
+  logo.className = "sponsored-ad-logo";
+
+  logo.alt = data.company_name || "Company logo";
+
+
+  // WEBSITE FAVICON FALLBACK
+
+  const faviconUrl =
+    "https://www.google.com/s2/favicons?domain=" +
+    encodeURIComponent(new URL(targetUrl).hostname) +
+    "&sz=128";
+
+  const uploadedLogo = safeUrl(data.logo_url || "");
+
+  logo.src =
+    uploadedLogo !== "#" ? uploadedLogo : faviconUrl;
+
+  logo.onerror = () => {
+
+    logo.onerror = () => {
+      logo.style.display = "none";
+    };
+
+    logo.src = faviconUrl;
+
+  };
+
+
+  // COMPANY DETAILS
+
+  const companyDetails = document.createElement("div");
+
+  companyDetails.className =
+    "sponsored-ad-company-details";
+
+
+  // COMPANY NAME
+
+  const companyName = document.createElement("span");
+
+  companyName.className =
+    "sponsored-ad-company-name";
+
+  companyName.textContent =
+    data.company_name || "";
+
+
+  // SPONSORED LABEL
+
+  const sponsored = document.createElement("span");
+
+  sponsored.className =
+    "sponsored-ad-label";
+
+  sponsored.textContent = "Sponsored";
+
+
+  // MORE ICON
+
+  const more = document.createElement("span");
+
+  more.className = "sponsored-ad-more";
+
+  more.textContent = "•••";
+
+
+  // BUILD COMPANY DETAILS
+
+  companyDetails.append(
+    companyName,
+    sponsored
+  );
+
+  companyRow.append(
+    logo,
+    companyDetails,
+    more
+  );
+
+
+  // BUILD FINAL CARD
+
+  info.append(
+    description,
+    companyRow
+  );
+
+  card.append(
+    bannerLink,
+    info
+  );
+
+
+  // SHOW ADVERTISEMENT
+
+  adDisplay.replaceChildren(card);
 
   defaultHero.style.display = "none";
+
   adDisplay.style.display = "block";
-   }
+
+                                     }
    
 /* =====================================
    START WEBSITE
