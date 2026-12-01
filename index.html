@@ -1293,7 +1293,7 @@ async function openDetails(id) {
 
   const viewButton = document.createElement("button");
   viewButton.className = "primary-download";
-  viewButton.textContent = "VIEWING OPTIONS";
+  viewButton.textContent = "VIEW / DOWNLOAD OPTIONS";
   viewButton.addEventListener("click",goDownload);
 
   heading.append(title,meta,viewButton);
@@ -2652,7 +2652,7 @@ function openDownloadPage() {
     anchor.href = url;
     anchor.target = "_blank";
     anchor.rel = "noopener noreferrer";
-    anchor.textContent = "OPEN OFFICIAL LINK";
+    anchor.textContent = "OPEN DOWNLOAD LINK";
 
     card.append(quality,details,anchor);
     grid.append(card);
