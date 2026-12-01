@@ -547,6 +547,63 @@ footer{
     placeholder="Production company names">
 </div>
 
+        <!-- PARENTS GUIDE -->
+
+<div class="full">
+  <h3>Parents Guide (Content Advisory)</h3>
+  <p class="muted">
+    Select severity from 1 (Low) to 5 (High).
+    Leave blank if information is not verified.
+  </p>
+</div>
+
+<div>
+  <label>Violence & Gore</label>
+  <select id="guideViolence">
+    <option value="">Not specified</option>
+    <option value="1">1 - Mild</option>
+    <option value="2">2 - Low</option>
+    <option value="3">3 - Moderate</option>
+    <option value="4">4 - High</option>
+    <option value="5">5 - Severe</option>
+  </select>
+</div>
+
+<div>
+  <label>Profanity</label>
+  <select id="guideProfanity">
+    <option value="">Not specified</option>
+    <option value="1">1 - Mild</option>
+    <option value="2">2 - Low</option>
+    <option value="3">3 - Moderate</option>
+    <option value="4">4 - High</option>
+    <option value="5">5 - Severe</option>
+  </select>
+</div>
+
+<div>
+  <label>Alcohol, Drugs & Smoking</label>
+  <select id="guideSubstances">
+    <option value="">Not specified</option>
+    <option value="1">1 - Mild</option>
+    <option value="2">2 - Low</option>
+    <option value="3">3 - Moderate</option>
+    <option value="4">4 - High</option>
+    <option value="5">5 - Severe</option>
+  </select>
+</div>
+
+<div>
+  <label>Frightening & Intense Scenes</label>
+  <select id="guideFrightening">
+    <option value="">Not specified</option>
+    <option value="1">1 - Mild</option>
+    <option value="2">2 - Low</option>
+    <option value="3">3 - Moderate</option>
+    <option value="4">4 - High</option>
+    <option value="5">5 - Severe</option>
+  </select>
+</div>
         
 <!-- EXTRA ENGAGING SECTIONS -->
 
@@ -1592,6 +1649,65 @@ if (technicalSection.children.length > 1) {
     box.append(gallerySection);
   }
 
+    // PARENTS GUIDE DISPLAY
+  const guideData = heroDetails?.parents_guide || {};
+
+  const guideItems = [
+    ["VIOLENCE & GORE", guideData.violence_gore],
+    ["PROFANITY", guideData.profanity],
+    ["ALCOHOL, DRUGS & SMOKING",
+      guideData.alcohol_drugs_smoking],
+    ["FRIGHTENING & INTENSE SCENES",
+      guideData.frightening_intense]
+  ];
+
+  const availableGuideItems = guideItems.filter(
+    ([label, level]) =>
+      Number.isInteger(level) && level >= 1 && level <= 5
+  );
+
+  if (availableGuideItems.length) {
+    const guideSection = document.createElement("section");
+    guideSection.className = "info-section";
+
+    const guideHeading = document.createElement("div");
+    guideHeading.className = "info-label";
+    guideHeading.textContent = "PARENTS GUIDE";
+
+    guideSection.append(guideHeading);
+
+    const guideNote = document.createElement("p");
+    guideNote.className = "muted";
+    guideNote.textContent =
+      "Content advisory for family viewing. Ratings are informational.";
+    guideSection.append(guideNote);
+
+    availableGuideItems.forEach(([label, level]) => {
+      const item = document.createElement("div");
+      item.style.padding = "12px";
+      item.style.margin = "8px 0";
+      item.style.background = "var(--panel)";
+      item.style.border = "1px solid var(--line)";
+      item.style.borderRadius = "10px";
+
+      const name = document.createElement("div");
+      name.textContent = label;
+      name.style.fontWeight = "bold";
+
+      const rating = document.createElement("div");
+      rating.style.color = "var(--blue)";
+      rating.style.marginTop = "7px";
+      rating.textContent =
+        "●".repeat(level) +
+        "○".repeat(5 - level) +
+        "  " + level + "/5";
+
+      item.append(name, rating);
+      guideSection.append(item);
+    });
+
+    box.append(guideSection);
+                                }
   
   // EXTRA ENGAGING SECTIONS
   const engagingData =
@@ -2304,6 +2420,20 @@ $("movieDubbedLanguages").value =
 $("movieProductionHouse").value =
   boxOfficeTechnical.production_house || "";
 
+  // LOAD PARENTS GUIDE
+  const parentsGuide = heroDetails?.parents_guide || {};
+
+  $("guideViolence").value =
+    parentsGuide.violence_gore ?? "";
+
+  $("guideProfanity").value =
+    parentsGuide.profanity ?? "";
+
+  $("guideSubstances").value =
+    parentsGuide.alcohol_drugs_smoking ?? "";
+
+  $("guideFrightening").value =
+    parentsGuide.frightening_intense ?? "";
   
   // LOAD SAVED EXTRA ENGAGING SECTIONS
   const engagingData =
@@ -2439,7 +2569,12 @@ function resetMovieForm() {
   $("movieCountry").value = "";
   $("movieOriginalLanguage").value = "";
   $("movieDubbedLanguages").value = "";
-  $("movieProductionHouse").value = "";
+  $("movieProductionHouse").value = ""; 
+  // RESET PARENTS GUIDE
+  $("guideViolence").value = "";
+  $("guideProfanity").value = "";
+  $("guideSubstances").value = "";
+  $("guideFrightening").value = "";
   // RESET EXTRA ENGAGING SECTIONS
   $("movieSoundtrack").value = "";
   $("movieTriviaGoofs").value = "";
@@ -2591,6 +2726,24 @@ const extraDetails = {
     production_house: $("movieProductionHouse").value.trim()
   },
 
+  // SAVE PARENTS GUIDE
+  parents_guide: {
+    violence_gore: $("guideViolence").value
+      ? Number($("guideViolence").value)
+      : null,
+
+    profanity: $("guideProfanity").value
+      ? Number($("guideProfanity").value)
+      : null,
+
+    alcohol_drugs_smoking: $("guideSubstances").value
+      ? Number($("guideSubstances").value)
+      : null,
+
+    frightening_intense: $("guideFrightening").value
+      ? Number($("guideFrightening").value)
+      : null
+  },
   
   // SAVE EXTRA ENGAGING SECTIONS
   engaging_sections: {
