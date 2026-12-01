@@ -604,6 +604,50 @@ footer{
     <option value="5">5 - Severe</option>
   </select>
 </div>
+
+        <!-- FRANCHISE / CINEMATIC UNIVERSE -->
+
+<div class="full">
+  <h3>Franchise / Cinematic Universe</h3>
+  <p class="muted">
+    Add all related movies, even if they are not listed on CINEFLIX.
+    Format: Order | Movie Name | Release Year | CINEFLIX URL (optional)
+  </p>
+</div>
+
+<div class="full">
+  <label>Franchise / Universe Name</label>
+  <input id="franchiseName" type="text"
+    placeholder="Marvel Cinematic Universe">
+</div>
+
+<div>
+  <label>Universe Phase</label>
+  <input id="franchisePhase" type="text"
+    placeholder="Phase 1, Phase 2, Chapter 1">
+</div>
+
+<div>
+  <label>Timeline Position</label>
+  <input id="franchiseTimeline" type="text"
+    placeholder="After The Avengers (2012)">
+</div>
+
+<div class="full">
+  <label>Release Order (One Movie Per Line)</label>
+  <textarea id="franchiseReleaseOrder" rows="7"
+    placeholder="1 | Iron Man | 2008
+2 | The Incredible Hulk | 2008
+3 | Iron Man 2 | 2010"></textarea>
+</div>
+
+<div class="full">
+  <label>Chronological / Story Order (One Movie Per Line)</label>
+  <textarea id="franchiseStoryOrder" rows="7"
+    placeholder="1 | Captain America: The First Avenger | 2011
+2 | Captain Marvel | 2019
+3 | Iron Man | 2008"></textarea>
+</div>
         
 <!-- EXTRA ENGAGING SECTIONS -->
 
@@ -1707,7 +1751,105 @@ if (technicalSection.children.length > 1) {
     });
 
     box.append(guideSection);
-                                }
+    }
+
+    // FRANCHISE / CINEMATIC UNIVERSE DISPLAY
+  const franchise = heroDetails?.franchise_universe || {};
+
+  const releaseOrder = franchise.release_order || [];
+  const storyOrder = franchise.chronological_order || [];
+
+  if (
+    franchise.name ||
+    franchise.phase ||
+    franchise.timeline_position ||
+    releaseOrder.length ||
+    storyOrder.length
+  ) {
+    const franchiseSection = document.createElement("section");
+    franchiseSection.className = "info-section";
+
+    const franchiseHeading = document.createElement("div");
+    franchiseHeading.className = "info-label";
+    franchiseHeading.textContent = "FRANCHISE / CINEMATIC UNIVERSE";
+    franchiseSection.append(franchiseHeading);
+
+    if (franchise.name) {
+      addInfoSection(
+        franchiseSection,
+        "UNIVERSE",
+        franchise.name
+      );
+    }
+
+    if (franchise.phase) {
+      addInfoSection(
+        franchiseSection,
+        "PHASE / CHAPTER",
+        franchise.phase
+      );
+    }
+
+    if (franchise.timeline_position) {
+      addInfoSection(
+        franchiseSection,
+        "STORY TIMELINE",
+        franchise.timeline_position
+      );
+    }
+
+    function renderFranchiseOrder(title, items) {
+      if (!items.length) return;
+
+      const heading = document.createElement("h3");
+      heading.textContent = title;
+      franchiseSection.append(heading);
+
+      const list = document.createElement("ol");
+
+      [...items]
+        .sort((a, b) => a.order - b.order)
+        .forEach(item => {
+          const entry = document.createElement("li");
+          entry.style.margin = "10px 0";
+          entry.style.lineHeight = "1.6";
+
+          const movieTitle = document.createElement("strong");
+          movieTitle.textContent = item.title || "Untitled";
+
+          const year = document.createElement("span");
+          year.className = "muted";
+          year.textContent = item.year ? " (" + item.year + ")" : "";
+
+          const url = safeUrl(item.url || "");
+
+          if (url !== "#") {
+            const link = document.createElement("a");
+            link.href = url;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.style.color = "var(--blue)";
+            link.append(movieTitle, year);
+            entry.append(link);
+          } else {
+            entry.append(movieTitle, year);
+          }
+
+          list.append(entry);
+        });
+
+      franchiseSection.append(list);
+    }
+
+    renderFranchiseOrder("RELEASE ORDER", releaseOrder);
+
+    renderFranchiseOrder(
+      "CHRONOLOGICAL / STORY ORDER",
+      storyOrder
+    );
+
+    box.append(franchiseSection);
+        }
   
   // EXTRA ENGAGING SECTIONS
   const engagingData =
@@ -2420,6 +2562,30 @@ $("movieDubbedLanguages").value =
 $("movieProductionHouse").value =
   boxOfficeTechnical.production_house || "";
 
+    // LOAD FRANCHISE / CINEMATIC UNIVERSE
+  const franchiseData =
+    heroDetails?.franchise_universe || {};
+
+  $("franchiseName").value =
+    franchiseData.name || "";
+
+  $("franchisePhase").value =
+    franchiseData.phase || "";
+
+  $("franchiseTimeline").value =
+    franchiseData.timeline_position || "";
+
+  const formatFranchiseList = items =>
+    (items || []).map(item =>
+      `${item.order || ""} | ${item.title || ""} | ${item.year || ""} | ${item.url || ""}`
+    ).join("\n");
+
+  $("franchiseReleaseOrder").value =
+    formatFranchiseList(franchiseData.release_order);
+
+  $("franchiseStoryOrder").value =
+    formatFranchiseList(franchiseData.chronological_order);
+  
   // LOAD PARENTS GUIDE
   const parentsGuide = heroDetails?.parents_guide || {};
 
@@ -2575,6 +2741,12 @@ function resetMovieForm() {
   $("guideProfanity").value = "";
   $("guideSubstances").value = "";
   $("guideFrightening").value = "";
+   // RESET FRANCHISE / CINEMATIC UNIVERSE
+  $("franchiseName").value = "";
+  $("franchisePhase").value = "";
+  $("franchiseTimeline").value = "";
+  $("franchiseReleaseOrder").value = "";
+  $("franchiseStoryOrder").value = "";
   // RESET EXTRA ENGAGING SECTIONS
   $("movieSoundtrack").value = "";
   $("movieTriviaGoofs").value = "";
@@ -2709,6 +2881,23 @@ $("movieForm").addEventListener("submit",async event => {
     }
 
     const movie = result.data;  
+    
+    const parseFranchiseList = value =>
+  value.split("\n")
+    .map((line, index) => {
+      const parts = line.split("|").map(v => v.trim());
+
+      if (!parts[1]) return null;
+
+      return {
+        order: Number(parts[0]) || index + 1,
+        title: parts[1],
+        year: parts[2] || "",
+        url: parts.slice(3).join("|").trim()
+      };
+    })
+    .filter(Boolean);
+    
 const extraDetails = {
   movie_id: movie.id,
   tagline: $("movieTagline").value.trim() || null,
@@ -2743,6 +2932,21 @@ const extraDetails = {
     frightening_intense: $("guideFrightening").value
       ? Number($("guideFrightening").value)
       : null
+  },
+
+    // SAVE FRANCHISE / CINEMATIC UNIVERSE
+  franchise_universe: {
+    name: $("franchiseName").value.trim(),
+    phase: $("franchisePhase").value.trim(),
+    timeline_position: $("franchiseTimeline").value.trim(),
+
+    release_order: parseFranchiseList(
+      $("franchiseReleaseOrder").value
+    ),
+
+    chronological_order: parseFranchiseList(
+      $("franchiseStoryOrder").value
+    )
   },
   
   // SAVE EXTRA ENGAGING SECTIONS
