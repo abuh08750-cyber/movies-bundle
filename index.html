@@ -499,6 +499,53 @@ footer{
     <option value="S">S</option>
   </select>
 </div>
+
+        <!-- BOX OFFICE & TECHNICAL DETAILS -->
+<div class="full">
+  <h3>Box Office & Technical Details</h3>
+</div>
+
+<div>
+  <label>Movie Budget</label>
+  <input id="movieBudget" type="text" placeholder="e.g. ₹50 Crore">
+</div>
+
+<div>
+  <label>Opening Day Collection</label>
+  <input id="movieOpeningDay" type="text" placeholder="e.g. ₹8.5 Crore">
+</div>
+
+<div>
+  <label>India Net Collection</label>
+  <input id="movieIndiaNet" type="text" placeholder="e.g. ₹45 Crore">
+</div>
+
+<div>
+  <label>Worldwide Gross Collection</label>
+  <input id="movieWorldwideGross" type="text" placeholder="e.g. ₹120 Crore">
+</div>
+
+<div>
+  <label>Country</label>
+  <input id="movieCountry" type="text" placeholder="India">
+</div>
+
+<div>
+  <label>Original Language</label>
+  <input id="movieOriginalLanguage" type="text" placeholder="Hindi">
+</div>
+
+<div class="full">
+  <label>Dubbed Languages (Comma separated)</label>
+  <input id="movieDubbedLanguages" type="text"
+    placeholder="Hindi, Tamil, Telugu, Malayalam">
+</div>
+
+<div class="full">
+  <label>Production House</label>
+  <input id="movieProductionHouse" type="text"
+    placeholder="Production company names">
+</div>
         
 <div class="full">
   <label>Short Synopsis</label>
@@ -1214,7 +1261,65 @@ if (heroDetails?.tagline) {
   addInfoSection(box,"RELEASE DATE",movie.release_date || "Not listed");
   addInfoSection(box,"DURATION",movie.duration || "Not listed");
   addInfoSection(box,"LANGUAGE",movie.language || "Not listed");
+  
+// BOX OFFICE & TECHNICAL DETAILS
+const boxData = heroDetails?.box_office_technical || {};
 
+// BOX OFFICE SECTION
+const boxOfficeSection = document.createElement("section");
+boxOfficeSection.className = "info-section";
+
+const boxOfficeHeading = document.createElement("div");
+boxOfficeHeading.className = "info-label";
+boxOfficeHeading.textContent = "BOX OFFICE";
+
+boxOfficeSection.append(boxOfficeHeading);
+
+const boxOfficeItems = [
+  ["MOVIE BUDGET", boxData.budget],
+  ["OPENING DAY COLLECTION", boxData.opening_day],
+  ["INDIA NET COLLECTION", boxData.india_net],
+  ["WORLDWIDE GROSS", boxData.worldwide_gross]
+];
+
+boxOfficeItems.forEach(([label, value]) => {
+  if (value) {
+    addInfoSection(boxOfficeSection, label, value);
+  }
+});
+
+if (boxOfficeSection.children.length > 1) {
+  box.append(boxOfficeSection);
+}
+
+// TECHNICAL DETAILS SECTION
+const technicalSection = document.createElement("section");
+technicalSection.className = "info-section";
+
+const technicalHeading = document.createElement("div");
+technicalHeading.className = "info-label";
+technicalHeading.textContent = "TECHNICAL DETAILS";
+
+technicalSection.append(technicalHeading);
+
+const technicalItems = [
+  ["RELEASE DATE", movie.release_date],
+  ["COUNTRY", boxData.country],
+  ["ORIGINAL LANGUAGE", boxData.original_language],
+  ["DUBBED LANGUAGES", boxData.dubbed_languages],
+  ["PRODUCTION HOUSE", boxData.production_house]
+];
+
+technicalItems.forEach(([label, value]) => {
+  if (value) {
+    addInfoSection(technicalSection, label, value);
+  }
+});
+
+if (technicalSection.children.length > 1) {
+  box.append(technicalSection);
+   }
+  
   const castSection = document.createElement("section");
   castSection.className = "info-section";
 
@@ -2002,6 +2107,34 @@ async function fillForm(movie) {
   $("movieRotten").value =
     heroDetails?.rotten_tomatoes_rating ?? "";
   
+  // LOAD BOX OFFICE & TECHNICAL DETAILS
+const boxOfficeTechnical =
+  heroDetails?.box_office_technical || {};
+
+$("movieBudget").value =
+  boxOfficeTechnical.budget || "";
+
+$("movieOpeningDay").value =
+  boxOfficeTechnical.opening_day || "";
+
+$("movieIndiaNet").value =
+  boxOfficeTechnical.india_net || "";
+
+$("movieWorldwideGross").value =
+  boxOfficeTechnical.worldwide_gross || "";
+
+$("movieCountry").value =
+  boxOfficeTechnical.country || "";
+
+$("movieOriginalLanguage").value =
+  boxOfficeTechnical.original_language || "";
+
+$("movieDubbedLanguages").value =
+  boxOfficeTechnical.dubbed_languages || "";
+
+$("movieProductionHouse").value =
+  boxOfficeTechnical.production_house || "";
+  
   $("movieShortSynopsis").value =
     heroDetails?.short_synopsis || "";
 
@@ -2110,6 +2243,15 @@ function resetMovieForm() {
   $("movieCensor").value = "";
   $("movieImdb").value = "";
   $("movieRotten").value = "";
+  // RESET BOX OFFICE & TECHNICAL DETAILS
+  $("movieBudget").value = "";
+  $("movieOpeningDay").value = "";
+  $("movieIndiaNet").value = "";
+  $("movieWorldwideGross").value = "";
+  $("movieCountry").value = "";
+  $("movieOriginalLanguage").value = "";
+  $("movieDubbedLanguages").value = "";
+  $("movieProductionHouse").value = "";
   $("movieShortSynopsis").value = "";
   $("movieDetailedPlot").value = "";
   $("movieOttLinks").value = "";
@@ -2246,7 +2388,18 @@ const extraDetails = {
   tagline: $("movieTagline").value.trim() || null,
   backdrop_url: $("movieBackdrop").value.trim() || null,
   censor_rating: $("movieCensor").value || null,
-
+  
+  box_office_technical: {
+    budget: $("movieBudget").value.trim(),
+    opening_day: $("movieOpeningDay").value.trim(),
+    india_net: $("movieIndiaNet").value.trim(),
+    worldwide_gross: $("movieWorldwideGross").value.trim(),
+    country: $("movieCountry").value.trim(),
+    original_language: $("movieOriginalLanguage").value.trim(),
+    dubbed_languages: $("movieDubbedLanguages").value.trim(),
+    production_house: $("movieProductionHouse").value.trim()
+  },
+  
   imdb_rating: $("movieImdb").value
     ? Number($("movieImdb").value)
     : null,
