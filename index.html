@@ -86,6 +86,71 @@ header{
 }
 .hero h1{font-size:clamp(32px,6vw,55px);margin:0 0 12px}
 .hero p{color:#c2d2e5;line-height:1.6}
+.sponsored-hero {
+  position:relative;
+  display:flex;
+  align-items:flex-end;
+  min-height:250px;
+  padding:30px;
+  margin-bottom:24px;
+  overflow:hidden;
+  border-radius:22px;
+  border:1px solid #31516f;
+  text-decoration:none;
+  color:white;
+  background:#101827;
+}
+
+.sponsored-hero img {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+
+.sponsored-hero-content {
+  position:relative;
+  z-index:1;
+  max-width:750px;
+  padding:18px;
+  border-radius:12px;
+  background:linear-gradient(90deg,#000d,#0007);
+}
+
+.sponsored-label {
+  display:inline-block;
+  padding:5px 10px;
+  margin-bottom:10px;
+  border-radius:6px;
+  background:#58c7ff;
+  color:#061321;
+  font-size:11px;
+  font-weight:900;
+}
+
+.sponsored-hero h2 {
+  margin:5px 0 10px;
+  font-size:clamp(25px,5vw,40px);
+}
+
+.sponsored-hero p {
+  margin:0;
+  color:#e5edf7;
+  line-height:1.6;
+}
+
+@media(max-width:600px) {
+  .sponsored-hero {
+    min-height:210px;
+    padding:15px;
+  }
+
+  .sponsored-hero-content {
+    padding:13px;
+  }
+  }
+  
 .blue{color:var(--blue)}
 .tools{display:flex;gap:10px;margin:20px 0 28px}
 .tools input{flex:1;min-width:150px}
@@ -256,7 +321,8 @@ footer{
 <main class="wrap">
 
 <section id="homePage" class="page active">
-  <section class="hero">
+    <section class="hero" id="defaultHero">
+        <div id="heroAdDisplay" style="display:none;"></div>
     <h1>YOUR NEXT <span class="blue">MOVIE</span> NIGHT.</h1>
     <p>Discover movies, explore details and find official viewing options.</p>
   </section>
@@ -364,6 +430,43 @@ footer{
   <p class="muted">Signed in as <span id="adminEmail"></span></p>
   <button class="secondary" id="logoutBtn">Log out</button>
 
+  <h3>Hero Advertisement Manager</h3>
+
+  <form id="heroAdForm">
+    <label>Company Name</label>
+    <input id="heroAdCompany" type="text" required>
+
+    <label>Advertisement Description</label>
+    <textarea id="heroAdDescription" required></textarea>
+
+    <label>Banner Image Upload</label>
+    <input
+      id="heroAdImage"
+      type="file"
+      accept="image/jpeg,image/png,image/webp">
+
+    <label>Company Website URL</label>
+    <input id="heroAdUrl" type="url" required
+      placeholder="https://example.com">
+
+    <label>Start Date</label>
+    <input id="heroAdStart" type="date" required>
+
+    <label>End Date</label>
+    <input id="heroAdEnd" type="date" required>
+
+    <label class="check-item">
+      <input id="heroAdActive" type="checkbox">
+      Advertisement Active
+    </label>
+
+    <button type="submit">Save Advertisement</button>
+    <button type="button" class="secondary"
+      id="heroAdDisable">Deactivate Advertisement</button>
+
+    <p id="heroAdStatus" class="muted"></p>
+  </form>
+  
   <h3>Add / Edit Movie</h3>
 
   <form id="movieForm">
@@ -2718,7 +2821,8 @@ async function checkAdmin() {
   $("adminEmail").textContent = user.email || "";
 
   await loadAdminMovies();
-
+  await loadHeroAd();
+  
   $("adminPanel").scrollIntoView({
     behavior:"smooth"
   });
@@ -2732,6 +2836,160 @@ $("logoutBtn").addEventListener("click",async () => {
   goHome();
 });
 
+   // HERO AD: LOAD SAVED SETTINGS
+async function loadHeroAd() {
+  const { data, error } = await db
+    .from("hero_ad_settings")
+    .select("*")
+    .eq("id", 1)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Hero ad load error:", error);
+    return;
+  }
+
+  if (!data) return;
+
+  $("heroAdCompany").value = data.company_name || "";
+  $("heroAdDescription").value = data.description || "";
+  $("heroAdUrl").value = data.target_url || "";
+  $("heroAdStart").value = data.start_date || "";
+  $("heroAdEnd").value = data.end_date || "";
+  $("heroAdActive").checked = data.is_active === true;
+
+  window.savedHeroAdImage = data.image_url || "";
+   }
+
+   
+// HERO AD: SAVE ADVERTISEMENT
+$("heroAdForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  if (!isAdmin) {
+    alert("Admin access required.");
+    return;
+  }
+
+  const company = $("heroAdCompany").value.trim();
+  const description = $("heroAdDescription").value.trim();
+  const targetUrl = safeUrl($("heroAdUrl").value.trim());
+  const startDate = $("heroAdStart").value;
+  const endDate = $("heroAdEnd").value;
+  const active = $("heroAdActive").checked;
+  const file = $("heroAdImage").files[0];
+
+  const status = $("heroAdStatus");
+  status.textContent = "Saving advertisement...";
+
+  if (!company || !description || targetUrl === "#") {
+    status.textContent = "Please enter valid advertisement details and website URL.";
+    return;
+  }
+
+  if (!startDate || !endDate || endDate < startDate) {
+    status.textContent = "Please check the advertisement dates.";
+    return;
+  }
+
+  let imageUrl = window.savedHeroAdImage || "";
+
+  try {
+    if (file) {
+      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+        status.textContent = "Select a JPG, PNG or WEBP image.";
+        return;
+      }
+
+      if (file.size > 5 * 1024 * 1024) {
+        status.textContent = "Image must be 5 MB or smaller.";
+        return;
+      }
+
+      const safeName = file.name.replace(
+        /[^a-zA-Z0-9._-]/g,
+        "_"
+      );
+
+      const path = "hero-ad-" + Date.now() + "-" + safeName;
+
+      const { error: uploadError } = await db.storage
+        .from("movie-posters")
+        .upload(path, file, { upsert: false });
+
+      if (uploadError) throw uploadError;
+
+      imageUrl = db.storage
+        .from("movie-posters")
+        .getPublicUrl(path).data.publicUrl;
+    }
+
+    if (!imageUrl || safeUrl(imageUrl) === "#") {
+      status.textContent = "Please upload a banner image.";
+      return;
+    }
+
+    const { error } = await db
+      .from("hero_ad_settings")
+      .upsert({
+        id: 1,
+        company_name: company,
+        description: description,
+        image_url: imageUrl,
+        target_url: targetUrl,
+        start_date: startDate,
+        end_date: endDate,
+        is_active: active,
+        updated_at: new Date().toISOString()
+      });
+
+    if (error) throw error;
+
+    window.savedHeroAdImage = imageUrl;
+
+    status.textContent = "Advertisement saved successfully!";
+
+    await loadHeroAd();
+    await loadPublicHeroAd();
+
+  } catch (error) {
+    console.error(error);
+    status.textContent = "Save failed: " + error.message;
+  }
+});
+
+
+// HERO AD: DEACTIVATE ADVERTISEMENT
+$("heroAdDisable").addEventListener("click", async () => {
+  if (!isAdmin) return;
+
+  const status = $("heroAdStatus");
+
+  if (!confirm("Deactivate the current advertisement?")) {
+    return;
+  }
+
+  status.textContent = "Deactivating advertisement...";
+
+  const { error } = await db
+    .from("hero_ad_settings")
+    .upsert({
+      id: 1,
+      is_active: false,
+      updated_at: new Date().toISOString()
+    });
+
+  if (error) {
+    status.textContent = "Deactivation failed: " + error.message;
+    return;
+  }
+
+  $("heroAdActive").checked = false;
+  status.textContent = "Advertisement deactivated.";
+
+  await loadPublicHeroAd();
+});
+   
 /* =====================================
    ADMIN MOVIE LIST
 ===================================== */
@@ -3743,11 +4001,83 @@ db.auth.onAuthStateChange((event,session) => {
   }
 });
 
+   
+// PUBLIC HERO ADVERTISEMENT
+async function loadPublicHeroAd() {
+  const defaultHero = $("defaultHero");
+  const adDisplay = $("heroAdDisplay");
+
+  adDisplay.style.display = "none";
+  defaultHero.style.display = "";
+
+  const { data, error } = await db
+    .from("hero_ad_settings")
+    .select("company_name,description,image_url,target_url,start_date,end_date,is_active")
+    .eq("id", 1)
+    .eq("is_active", true)
+    .maybeSingle();
+
+  if (error || !data) return;
+
+  // Local date in YYYY-MM-DD format
+  const now = new Date();
+  const today =
+    now.getFullYear() + "-" +
+    String(now.getMonth() + 1).padStart(2, "0") + "-" +
+    String(now.getDate()).padStart(2, "0");
+
+  if (
+    !data.start_date ||
+    !data.end_date ||
+    today < data.start_date ||
+    today > data.end_date
+  ) {
+    return;
+  }
+
+  const imageUrl = safeUrl(data.image_url);
+  const targetUrl = safeUrl(data.target_url);
+
+  if (imageUrl === "#" || targetUrl === "#") return;
+
+  const banner = document.createElement("a");
+  banner.className = "sponsored-hero";
+  banner.href = targetUrl;
+  banner.target = "_blank";
+  banner.rel = "noopener noreferrer";
+
+  const image = document.createElement("img");
+  image.src = imageUrl;
+  image.alt = data.company_name || "Sponsored advertisement";
+
+  const content = document.createElement("div");
+  content.className = "sponsored-hero-content";
+
+  const label = document.createElement("span");
+  label.className = "sponsored-label";
+  label.textContent = "SPONSORED";
+
+  const heading = document.createElement("h2");
+  heading.textContent = data.company_name || "";
+
+  const description = document.createElement("p");
+  description.textContent = data.description || "";
+
+  content.append(label, heading, description);
+  banner.append(image, content);
+
+  adDisplay.replaceChildren(banner);
+
+  defaultHero.style.display = "none";
+  adDisplay.style.display = "block";
+   }
+   
 /* =====================================
    START WEBSITE
 ===================================== */
 
 loadMovies();
+loadPublicHeroAd();
 
 const COMMUNITY_API = "/api/community";
 
