@@ -1121,6 +1121,160 @@ function safeUrl(value) {
   }
 }
 
+function setSeoMeta(name, content, property = false) {
+  if (!content) return;
+
+  const selector = property
+    ? `meta[property="${name}"]`
+    : `meta[name="${name}"]`;
+
+  let tag = document.head.querySelector(selector);
+
+  if (!tag) {
+    tag = document.createElement("meta");
+
+    if (property) {
+      tag.setAttribute("property", name);
+    } else {
+      tag.setAttribute("name", name);
+    }
+
+    document.head.appendChild(tag);
+  }
+
+  tag.setAttribute("content", content);
+}
+
+function setSeoLink(rel, href) {
+  if (!href) return;
+
+  let tag = document.head.querySelector(
+    `link[rel="${rel}"]`
+  );
+
+  if (!tag) {
+    tag = document.createElement("link");
+    tag.setAttribute("rel", rel);
+    document.head.appendChild(tag);
+  }
+
+  tag.setAttribute("href", href);
+}
+   
+async function applyMovieSeo(movie, heroDetails) {
+  try {
+    const { data: seo, error } = await db
+      .from("movie_seo")
+      .select("*")
+      .eq("movie_id", movie.id)
+      .maybeSingle();
+
+    if (error) {
+      console.warn("Movie SEO fetch failed:", error.message);
+    }
+
+    const seoData = seo || {};
+
+    const title =
+      seoData.meta_title ||
+      `${movie.movie_name} – Movie Details | CINEFLIX`;
+
+    const description =
+      seoData.meta_description ||
+      heroDetails?.short_synopsis ||
+      movie.description ||
+      `${movie.movie_name} की पूरी जानकारी CINEFLIX पर देखें।`;
+
+    const canonical =
+      safeUrl(
+        seoData.canonical_url ||
+        `https://cineflix-mocha.vercel.app/movie/${movie.id}`
+      );
+
+    const image = safeUrl(
+      seoData.og_image_url ||
+      heroDetails?.backdrop_url ||
+      movie.poster_url ||
+      ""
+    );
+
+    const shouldIndex =
+      seoData.robots_index ??
+      ["published", "upcoming"].includes(movie.status);
+
+    const shouldFollow =
+      seoData.robots_follow ?? true;
+
+    document.title = title;
+
+    setSeoMeta("description", description);
+    setSeoMeta("keywords", seoData.meta_keywords || "");
+
+    setSeoMeta(
+      "robots",
+      `${shouldIndex ? "index" : "noindex"},${shouldFollow ? "follow" : "nofollow"}`
+    );
+
+    setSeoMeta("og:type", "video.movie", true);
+    setSeoMeta("og:title", seoData.og_title || title, true);
+    setSeoMeta("og:description", seoData.og_description || description, true);
+    setSeoMeta("og:url", canonical, true);
+
+    if (image !== "#") {
+      setSeoMeta("og:image", image, true);
+    }
+
+    setSeoMeta(
+      "twitter:card",
+      seoData.twitter_card || "summary_large_image"
+    );
+
+    setSeoMeta("twitter:title", title);
+    setSeoMeta("twitter:description", description);
+
+    if (image !== "#") {
+      setSeoMeta("twitter:image", image);
+    }
+
+    if (canonical !== "#") {
+      setSeoLink("canonical", canonical);
+    }
+
+  } catch (error) {
+    console.warn("Movie SEO apply failed:", error);
+  }
+}
+  
+function resetHomeSeo() {
+  const title =
+    "CINEFLIX – Discover Latest, Trending & Upcoming Movies";
+
+  const description =
+    "Explore the latest, trending and upcoming movies on CINEFLIX. Discover films by language, genre and industry, with movie details and release updates.";
+
+  const homeUrl = "https://cineflix-mocha.vercel.app/";
+
+  document.title = title;
+
+  setSeoMeta("description", description);
+  setSeoMeta("robots", "index,follow");
+
+  setSeoMeta("og:type", "website", true);
+  setSeoMeta("og:site_name", "CINEFLIX", true);
+  setSeoMeta("og:title", title, true);
+  setSeoMeta("og:description", description, true);
+  setSeoMeta("og:url", homeUrl, true);
+
+  setSeoMeta("twitter:card", "summary");
+  setSeoMeta("twitter:title", title);
+  setSeoMeta(
+    "twitter:description",
+    "Explore latest, trending and upcoming movies on CINEFLIX."
+  );
+
+  setSeoLink("canonical", homeUrl);
+   }
+        
 function showModal(id) {
   $(id).classList.add("show");
 }
@@ -1153,6 +1307,7 @@ function showPage(id) {
 }
 
 function goHome() {
+  resetHomeSeo();
   showPage("homePage");
   history.replaceState(
     null,
@@ -1473,6 +1628,8 @@ async function openDetails(id) {
     console.error("Hero details error:", heroError);
   }
 
+  await applyMovieSeo(movie, heroDetails);
+   
   // BACKDROP IMAGE
   const backdropUrl = safeUrl(heroDetails?.backdrop_url || "");
 
