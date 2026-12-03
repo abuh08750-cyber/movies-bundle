@@ -374,6 +374,44 @@ async function loadMovieSeo(){
    }
    
  
+// MOVIE SEO EVENTS
+
+$("movieSeoMovie").addEventListener("change",loadMovieSeo);
+
+$("movieSeoLoad").addEventListener("click",loadMovieSeo);
+
+// SAVE MOVIE SEO
+$("movieSeoForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+
+  const movieId=$("movieSeoMovie").value;
+  if(!movieId)return;
+
+  const payload={
+    movie_id:movieId,
+    meta_title:$("movieMetaTitle").value.trim(),
+    meta_description:$("movieMetaDescription").value.trim(),
+    meta_keywords:$("movieMetaKeywords").value.trim(),
+    canonical_url:$("movieCanonical").value.trim(),
+    og_title:$("movieOgTitle").value.trim(),
+    og_description:$("movieOgDescription").value.trim(),
+    og_image_url:$("movieOgImage").value.trim(),
+    twitter_card:$("movieTwitterCard").value,
+    robots_index:$("movieIndex").checked,
+    robots_follow:$("movieFollow").checked,
+    updated_at:new Date().toISOString()
+  };
+
+  $("movieSeoMsg").textContent="Saving...";
+
+  const {error}=await db.from("movie_seo")
+    .upsert(payload,{onConflict:"movie_id"});
+
+  $("movieSeoMsg").textContent=error
+    ?"Save Error: "+error.message
+    :"Movie SEO settings saved successfully.";
+});
+ 
  
 function say(id,text,bad=false){$(id).textContent=text;$(id).classList.toggle("error",bad)}
 
