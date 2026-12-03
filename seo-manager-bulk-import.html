@@ -415,41 +415,90 @@ $("movieSeoForm").addEventListener("submit",async e=>{
 });
  
  
-function say(id,text,bad=false){$(id).textContent=text;$(id).classList.toggle("error",bad)}
+function say(id,text,bad=false){
+  $(id).textContent=text;
+  $(id).classList.toggle("error",bad);
+}
 
 async function authorize(){
- const {data:{user}}=await db.auth.getUser();
+  try {
+    const {data:{user},error:userError}=await db.auth.getUser();
 
- if(!user){
-  $("login").classList.remove("hidden");
-  $("app").classList.add("hidden");
-  return false;
- }
+    if(userError) throw userError;
 
- const {data,error}=await db.from("admin_users")
-  .select("user_id")
-  .eq("user_id",user.id)
-  .maybeSingle();
+    if(!user){
+      $("login").classList.remove("hidden");
+      $("app").classList.add("hidden");
+      return false;
+    }
 
- if(error||!data){
-  await db.auth.signOut();
-  $("login").classList.remove("hidden");
-  $("app").classList.add("hidden");
-  say("loginMsg","This account is not an authorized admin.",true);
-  return false;
- }
+    const {data,error}=await db.from("admin_users")
+      .select("user_id")
+      .eq("user_id",user.id)
+      .maybeSingle();
 
- $("login").classList.add("hidden");
- $("app").classList.remove("hidden");
+    if(error){
+      say("loginMsg","Admin verification error: "+error.message,true);
+      await db.auth.signOut();
+      $("login").classList.remove("hidden");
+      $("app").classList.add("hidden");
+      return false;
+    }
 
- await load();
- await loadPageSeo();
- await loadMovieOptions();
+    if(!data){
+      say("loginMsg","This account is not an authorized admin.",true);
+      await db.auth.signOut();
+      $("login").classList.remove("hidden");
+      $("app").classList.add("hidden");
+      return false;
+    }
 
- return true;
+    $("login").classList.add("hidden");
+    $("app").classList.remove("hidden");
+
+    await load();
+    await loadPageSeo();
+    await loadMovieOptions();
+
+    return true;
+
+  } catch(error) {
+    say("loginMsg","Login verification failed: "+error.message,true);
+    $("login").classList.remove("hidden");
+    $("app").classList.add("hidden");
+    return false;
+  }
 }
+
+$("loginForm").onsubmit=async e=>{
+  e.preventDefault();
+
+  const btn=$("loginForm").querySelector("button");
+  btn.disabled=true;
+  btn.textContent="Signing in...";
+  say("loginMsg","Checking your admin account...");
+
+  try {
+    const {error}=await db.auth.signInWithPassword({
+      email:$("email").value.trim(),
+      password:$("password").value
+    });
+
+    if(error){
+      say("loginMsg","Login failed: "+error.message,true);
+      return;
+    }
+
+    await authorize();
+
+  } catch(error) {
+    say("loginMsg","Login error: "+error.message,true);
+  } finally {
+    btn.disabled=false;
+    btn.textContent="Sign in";
+  }
+};
  
-$("loginForm").onsubmit=async e=>{e.preventDefault();const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error){say("loginMsg",error.message,true);return;}await authorize();};
 $("logout").onclick=async()=>{await db.auth.signOut();$("app").classList.add("hidden");$("login").classList.remove("hidden");};
 async function load(){
  const {data,error}=await db.from("seo_keywords").select("*").order("created_at",{ascending:false});
