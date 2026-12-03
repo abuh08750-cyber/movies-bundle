@@ -291,6 +291,7 @@ async function loadMovieOptions(){
 }
 
 
+
 async function loadMovieSeo(){
   const movieId = $("movieSeoMovie").value;
 
@@ -308,7 +309,7 @@ async function loadMovieSeo(){
     .single();
 
   if(movieError){
-    $("movieSeoMsg").textContent = movieError.message;
+    $("movieSeoMsg").textContent = "Movie Error: " + movieError.message;
     return;
   }
 
@@ -325,7 +326,7 @@ async function loadMovieSeo(){
     .maybeSingle();
 
   if(error){
-    $("movieSeoMsg").textContent = error.message;
+    $("movieSeoMsg").textContent = "SEO Error: " + error.message;
     return;
   }
 
@@ -335,6 +336,7 @@ async function loadMovieSeo(){
     : "";
 
   const title = `${name} ${year} – Cast, Story & Movie Details | CINEFLIX`;
+
   const description = extra?.short_synopsis ||
     movie.description ||
     `${name} movie की कहानी, कलाकार, रिलीज़ डेट और पूरी जानकारी CINEFLIX पर देखें।`;
@@ -347,12 +349,13 @@ async function loadMovieSeo(){
     movie.genre,
     movie.language,
     movie.industry,
-    movie.Starcast
+    movie.starcast
   ].filter(Boolean).join(", ");
 
   $("movieMetaTitle").value = saved?.meta_title || title;
   $("movieMetaDescription").value = saved?.meta_description || description;
   $("movieMetaKeywords").value = saved?.meta_keywords || keywords;
+
   $("movieCanonical").value = saved?.canonical_url ||
     `https://cineflix-mocha.vercel.app/movie/${movieId}`;
 
@@ -369,19 +372,15 @@ async function loadMovieSeo(){
   $("movieIndex").checked = saved?.robots_index ?? true;
   $("movieFollow").checked = saved?.robots_follow ?? true;
 
-  
-$("movieSeoMsg").textContent = saved
-  ? "Saved SEO settings loaded successfully."
-  : "No saved SEO record found. SEO generated from movie details.";
- 
-   
- 
+  $("movieSeoMsg").textContent = saved
+    ? "Saved SEO settings loaded successfully."
+    : "No saved SEO record found. SEO generated from movie details.";
+}
+
 // MOVIE SEO EVENTS
-
 $("movieSeoMovie").addEventListener("change",loadMovieSeo);
-
 $("movieSeoLoad").addEventListener("click",loadMovieSeo);
-
+   
 // SAVE MOVIE SEO
 $("movieSeoForm").addEventListener("submit",async e=>{
   e.preventDefault();
