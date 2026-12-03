@@ -94,11 +94,11 @@ header{
   border-radius:18px;
   background:var(--panel);
 }
-
 .sponsored-ad-banner {
   position:relative;
   display:block;
   width:100%;
+  aspect-ratio:16 / 9;
   overflow:hidden;
   background:#080d16;
   text-decoration:none;
@@ -107,25 +107,27 @@ header{
 .sponsored-ad-banner img {
   display:block;
   width:100%;
-  height:clamp(150px,22vw,260px);
+  height:100%;
+  aspect-ratio:16 / 9;
   object-fit:cover;
   object-position:center;
 }
-
+  
+}
 .sponsored-ad-arrow {
   position:absolute;
   right:16px;
-  bottom:16px;
-  width:42px;
-  height:42px;
+  bottom:12px;
+  width:auto;
+  height:auto;
   display:flex;
   align-items:center;
   justify-content:center;
-  border-radius:50%;
-  background:#ffffff;
-  color:#111827;
-  font-size:25px;
+  background:transparent;
+  color:#ffffff;
+  font-size:38px;
   font-weight:700;
+  text-shadow:0 2px 6px #000000;
 }
 
 .sponsored-ad-info {
@@ -177,8 +179,7 @@ header{
     border-radius:14px;
   }
 
-  .sponsored-ad-banner img {
-    height:150px;
+  
   }
 
   .sponsored-ad-info {
@@ -4149,46 +4150,51 @@ async function loadPublicHeroAd() {
   description.textContent = data.description || "";
 
   // Company details row
-  const companyRow = document.createElement("div");
-  companyRow.className = "sponsored-ad-company";
+const companyRow = document.createElement("a");
+companyRow.className = "sponsored-ad-company";
+companyRow.href = targetUrl;
+companyRow.target = "_blank";
+companyRow.rel = "noopener noreferrer";
+companyRow.style.textDecoration = "none";
+companyRow.style.color = "inherit";
 
-  const logo = document.createElement("img");
-  logo.className = "sponsored-ad-logo";
-  logo.alt = data.company_name || "Company logo";
+const logo = document.createElement("img");
+logo.className = "sponsored-ad-logo";
+logo.alt = data.company_name || "Company logo";
 
-  const uploadedLogo = safeUrl(data.logo_url);
+const uploadedLogo = safeUrl(data.logo_url);
 
-  if (uploadedLogo !== "#") {
-    logo.src = uploadedLogo;
-  } else {
-    try {
-      const hostname = new URL(targetUrl).hostname;
-      logo.src =
-        "https://www.google.com/s2/favicons?domain=" +
-        encodeURIComponent(hostname) +
-        "&sz=128";
-    } catch (error) {
-      logo.style.display = "none";
-    }
-  }
-
-  logo.onerror = () => {
+if (uploadedLogo !== "#") {
+  logo.src = uploadedLogo;
+} else {
+  try {
+    const hostname = new URL(targetUrl).hostname;
+    logo.src =
+      "https://www.google.com/s2/favicons?domain=" +
+      encodeURIComponent(hostname) +
+      "&sz=128";
+  } catch (error) {
     logo.style.display = "none";
-  };
+  }
+}
 
-  const companyDetails = document.createElement("div");
-  companyDetails.className = "sponsored-ad-company-details";
+logo.onerror = () => {
+  logo.style.display = "none";
+};
 
-  const companyName = document.createElement("div");
-  companyName.className = "sponsored-ad-company-name";
-  companyName.textContent = data.company_name || "";
+const companyDetails = document.createElement("div");
+companyDetails.className = "sponsored-ad-company-details";
 
-  const sponsoredLabel = document.createElement("div");
-  sponsoredLabel.className = "sponsored-ad-label";
-  sponsoredLabel.textContent = "Sponsored";
+const companyName = document.createElement("div");
+companyName.className = "sponsored-ad-company-name";
+companyName.textContent = data.company_name || "";
 
-  companyDetails.append(companyName, sponsoredLabel);
-  companyRow.append(logo, companyDetails);
+const sponsoredLabel = document.createElement("div");
+sponsoredLabel.className = "sponsored-ad-label";
+sponsoredLabel.textContent = "Sponsored";
+
+companyDetails.append(companyName, sponsoredLabel);
+companyRow.append(logo, companyDetails);
 
   info.append(description, companyRow);
   card.append(banner, info);
