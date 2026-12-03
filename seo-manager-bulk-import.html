@@ -290,75 +290,89 @@ async function loadMovieOptions(){
   await loadMovieSeo();
 }
 
+
 async function loadMovieSeo(){
   const movieId = $("movieSeoMovie").value;
 
   if(!movieId){
-    $("movieSeoMsg").textContent = "Select a movie to manage its SEO.";
+    $("movieSeoMsg").textContent = "Select a movie.";
     return;
   }
 
-  const {data,error} = await db
+  $("movieSeoMsg").textContent = "Generating SEO...";
+
+  const {data:movie,error:movieError} = await db
+    .from("movies")
+    .select("*")
+    .eq("id",movieId)
+    .single();
+
+  if(movieError){
+    $("movieSeoMsg").textContent = movieError.message;
+    return;
+  }
+
+  const {data:extra} = await db
+    .from("movie_extra_details")
+    .select("tagline,backdrop_url,short_synopsis")
+    .eq("movie_id",movieId)
+    .maybeSingle();
+
+  const {data:saved,error} = await db
     .from("movie_seo")
     .select("*")
     .eq("movie_id",movieId)
     .maybeSingle();
 
   if(error){
-    $("movieSeoMsg").textContent = "Load Error: " + error.message;
+    $("movieSeoMsg").textContent = error.message;
     return;
   }
 
-  $("movieMetaTitle").value = data?.meta_title || "";
-  $("movieMetaDescription").value = data?.meta_description || "";
-  $("movieMetaKeywords").value = data?.meta_keywords || "";
-  $("movieCanonical").value = data?.canonical_url || "";
-  $("movieOgTitle").value = data?.og_title || "";
-  $("movieOgDescription").value = data?.og_description || "";
-  $("movieOgImage").value = data?.og_image_url || "";
-  $("movieTwitterCard").value = data?.twitter_card || "summary_large_image";
-  $("movieIndex").checked = data?.robots_index ?? true;
-  $("movieFollow").checked = data?.robots_follow ?? true;
+  const name = movie.movie_name || "";
+  const year = movie.release_date
+    ? String(movie.release_date).substring(0,4)
+    : "";
 
-  $("movieSeoMsg").textContent = data
-    ? "Movie SEO settings loaded."
-    : "No saved SEO settings. Add new settings.";
-}
+  const title = `${name} ${year} – Cast, Story & Movie Details | CINEFLIX`;
+  const description = extra?.short_synopsis ||
+    movie.description ||
+    `${name} movie की कहानी, कलाकार, रिलीज़ डेट और पूरी जानकारी CINEFLIX पर देखें।`;
 
-$("movieSeoForm").addEventListener("submit",async e=>{
-  e.preventDefault();
+  const keywords = [
+    name,
+    `${name} movie`,
+    `${name} cast`,
+    `${name} story`,
+    movie.genre,
+    movie.language,
+    movie.industry,
+    movie.Starcast
+  ].filter(Boolean).join(", ");
 
-  const movieId = $("movieSeoMovie").value;
-  if(!movieId) return;
+  $("movieMetaTitle").value = saved?.meta_title || title;
+  $("movieMetaDescription").value = saved?.meta_description || description;
+  $("movieMetaKeywords").value = saved?.meta_keywords || keywords;
+  $("movieCanonical").value = saved?.canonical_url ||
+    `https://cineflix-mocha.vercel.app/movie/${movieId}`;
 
-  const payload = {
-    movie_id: movieId,
-    meta_title: $("movieMetaTitle").value.trim(),
-    meta_description: $("movieMetaDescription").value.trim(),
-    meta_keywords: $("movieMetaKeywords").value.trim(),
-    canonical_url: $("movieCanonical").value.trim(),
-    og_title: $("movieOgTitle").value.trim(),
-    og_description: $("movieOgDescription").value.trim(),
-    og_image_url: $("movieOgImage").value.trim(),
-    twitter_card: $("movieTwitterCard").value,
-    robots_index: $("movieIndex").checked,
-    robots_follow: $("movieFollow").checked,
-    updated_at: new Date().toISOString()
-  };
+  $("movieOgTitle").value = saved?.og_title || name;
+  $("movieOgDescription").value =
+    saved?.og_description || extra?.tagline || description;
 
-  $("movieSeoMsg").textContent = "Saving...";
+  $("movieOgImage").value =
+    saved?.og_image_url || extra?.backdrop_url || movie.poster_url || "";
 
-  const {error} = await db
-    .from("movie_seo")
-    .upsert(payload,{onConflict:"movie_id"});
+  $("movieTwitterCard").value =
+    saved?.twitter_card || "summary_large_image";
 
-  $("movieSeoMsg").textContent = error
-    ? "Save Error: " + error.message
-    : "Movie SEO settings saved successfully.";
-});
+  $("movieIndex").checked = saved?.robots_index ?? true;
+  $("movieFollow").checked = saved?.robots_follow ?? true;
 
-$("movieSeoMovie").addEventListener("change",loadMovieSeo);
-$("movieSeoLoad").addEventListener("click",loadMovieSeo);
+  $("movieSeoMsg").textContent =
+    "SEO automatically generated from movie details. Review and save if needed.";
+   }
+   
  
  
 function say(id,text,bad=false){$(id).textContent=text;$(id).classList.toggle("error",bad)}
