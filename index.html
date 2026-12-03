@@ -3920,6 +3920,59 @@ const extraDetails = {
       );
       return;
    }
+    
+// AUTO GENERATE SEO FOR NEW MOVIE
+const { data: existingSeo, error: seoCheckError } = await db
+  .from("movie_seo")
+  .select("movie_id")
+  .eq("movie_id", movie.id)
+  .maybeSingle();
+
+if (seoCheckError) {
+  console.warn("SEO check failed:", seoCheckError.message);
+} else if (!existingSeo) {
+  const seoTitle = `${movie.movie_name}${movie.release_date ? " (" + String(movie.release_date).slice(0,4) + ")" : ""} – Cast, Story & Movie Details | CINEFLIX`;
+
+  const seoDescription =
+    extraDetails.short_synopsis ||
+    movie.description ||
+    `${movie.movie_name} movie की कहानी, कलाकार और पूरी जानकारी CINEFLIX पर देखें।`;
+
+  const seoKeywords = [
+    movie.movie_name,
+    `${movie.movie_name} movie`,
+    `${movie.movie_name} cast`,
+    `${movie.movie_name} story`,
+    movie.genre,
+    movie.language,
+    movie.industry,
+    movie.starcast
+  ].filter(Boolean).join(", ");
+
+  const seoPayload = {
+    movie_id: movie.id,
+    meta_title: seoTitle,
+    meta_description: seoDescription,
+    meta_keywords: seoKeywords,
+    canonical_url: `https://cineflix-mocha.vercel.app/movie/${movie.id}`,
+    og_title: movie.movie_name,
+    og_description: extraDetails.tagline || seoDescription,
+    og_image_url: extraDetails.backdrop_url || movie.poster_url || null,
+    twitter_card: "summary_large_image",
+    robots_index: ["published", "upcoming"].includes(movie.status),
+    robots_follow: true,
+    updated_at: new Date().toISOString()
+  };
+
+  const { error: seoSaveError } = await db
+    .from("movie_seo")
+    .insert(seoPayload);
+
+  if (seoSaveError) {
+    console.warn("Movie SEO auto-save failed:", seoSaveError.message);
+  }
+   }
+   
     const lines = $("movieLinks").value
       .split("\n")
       .map(line => line.trim())
