@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+  <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -86,64 +86,108 @@ header{
 }
 .hero h1{font-size:clamp(32px,6vw,55px);margin:0 0 12px}
 .hero p{color:#c2d2e5;line-height:1.6}
-.sponsored-hero {
-  position:relative;
-  display:flex;
-  align-items:flex-end;
-  min-height:250px;
-  padding:30px;
-  margin-bottom:24px;
-  overflow:hidden;
-  border-radius:22px;
-  border:1px solid #31516f;
-  text-decoration:none;
-  color:white;
-  background:#101827;
-}
-
-.sponsored-hero img {
-  position:absolute;
-  inset:0;
+.sponsored-ad-card {
   width:100%;
-  height:100%;
-  object-fit:cover;
+  margin:0 0 24px;
+  overflow:hidden;
+  border:1px solid var(--line);
+  border-radius:18px;
+  background:var(--panel);
 }
 
-.sponsored-hero-content {
+.sponsored-ad-banner {
   position:relative;
-  z-index:1;
-  max-width:750px;
-  padding:18px;
-  border-radius:12px;
-  background:linear-gradient(90deg,#000d,#0007);
+  display:block;
+  width:100%;
+  overflow:hidden;
+  background:#080d16;
+  text-decoration:none;
 }
 
-.sponsored-label {
-  display:inline-block;
-  padding:5px 10px;
-  margin-bottom:10px;
-  border-radius:6px;
-  background:#58c7ff;
-  color:#061321;
-  font-size:11px;
-  font-weight:900;
+.sponsored-ad-banner img {
+  display:block;
+  width:100%;
+  height:clamp(150px,22vw,260px);
+  object-fit:cover;
+  object-position:center;
 }
 
-.sponsored-hero h2 {
-  margin:5px 0 10px;
-  font-size:clamp(25px,5vw,40px);
+.sponsored-ad-arrow {
+  position:absolute;
+  right:16px;
+  bottom:16px;
+  width:42px;
+  height:42px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:50%;
+  background:#ffffff;
+  color:#111827;
+  font-size:25px;
+  font-weight:700;
 }
 
-.sponsored-hero p {
-  margin:0;
-  color:#e5edf7;
+.sponsored-ad-info {
+  padding:17px 19px;
+}
+
+.sponsored-ad-description {
+  margin:0 0 17px;
+  font-size:16px;
   line-height:1.6;
+  color:var(--text);
+}
+
+.sponsored-ad-company {
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+
+.sponsored-ad-logo {
+  width:48px;
+  height:48px;
+  flex-shrink:0;
+  border-radius:50%;
+  background:#ffffff;
+  object-fit:contain;
+  padding:4px;
+}
+
+.sponsored-ad-company-details {
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+}
+
+.sponsored-ad-company-name {
+  font-size:16px;
+  font-weight:800;
+  color:var(--text);
+}
+
+.sponsored-ad-label {
+  font-size:13px;
+  color:var(--muted);
 }
 
 @media(max-width:600px) {
-  .sponsored-hero {
-    min-height:210px;
-    padding:15px;
+  .sponsored-ad-card {
+    border-radius:14px;
+  }
+
+  .sponsored-ad-banner img {
+    height:150px;
+  }
+
+  .sponsored-ad-info {
+    padding:14px;
+  }
+
+  .sponsored-ad-description {
+    font-size:15px;
+  }
   }
 
   .sponsored-hero-content {
@@ -321,11 +365,13 @@ footer{
 <main class="wrap">
 
 <section id="homePage" class="page active">
-    <section class="hero" id="defaultHero">
-        <div id="heroAdDisplay" style="display:none;"></div>
+
+  <section class="hero" id="defaultHero">
     <h1>YOUR NEXT <span class="blue">MOVIE</span> NIGHT.</h1>
     <p>Discover movies, explore details and find official viewing options.</p>
   </section>
+
+  <div id="heroAdDisplay" style="display:none;"></div>
 
   <div class="tools">
     <input id="search" placeholder="Search movies, genres or languages...">
@@ -444,7 +490,13 @@ footer{
       id="heroAdImage"
       type="file"
       accept="image/jpeg,image/png,image/webp">
-
+    
+    <label>Company Logo Upload (Optional)</label>
+    <input
+      id="heroAdLogo"
+      type="file"
+      accept="image/jpeg,image/png,image/webp">
+    
     <label>Company Website URL</label>
     <input id="heroAdUrl" type="url" required
       placeholder="https://example.com">
@@ -2859,9 +2911,10 @@ async function loadHeroAd() {
   $("heroAdActive").checked = data.is_active === true;
 
   window.savedHeroAdImage = data.image_url || "";
-   }
+  window.savedHeroAdLogo = data.logo_url || "";
+}
 
-   
+
 // HERO AD: SAVE ADVERTISEMENT
 $("heroAdForm").addEventListener("submit", async event => {
   event.preventDefault();
@@ -2877,33 +2930,39 @@ $("heroAdForm").addEventListener("submit", async event => {
   const startDate = $("heroAdStart").value;
   const endDate = $("heroAdEnd").value;
   const active = $("heroAdActive").checked;
-  const file = $("heroAdImage").files[0];
+
+  const bannerFile = $("heroAdImage").files[0];
+  const logoFile = $("heroAdLogo").files[0];
 
   const status = $("heroAdStatus");
   status.textContent = "Saving advertisement...";
 
   if (!company || !description || targetUrl === "#") {
-    status.textContent = "Please enter valid advertisement details and website URL.";
+    status.textContent =
+      "Please enter valid advertisement details and website URL.";
     return;
   }
 
   if (!startDate || !endDate || endDate < startDate) {
-    status.textContent = "Please check the advertisement dates.";
+    status.textContent =
+      "Please check the advertisement dates.";
     return;
   }
 
   let imageUrl = window.savedHeroAdImage || "";
+  let logoUrl = window.savedHeroAdLogo || "";
 
   try {
-    if (file) {
+
+    async function uploadHeroAdFile(file, prefix) {
+      if (!file) return "";
+
       if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-        status.textContent = "Select a JPG, PNG or WEBP image.";
-        return;
+        throw new Error("Select a JPG, PNG or WEBP image.");
       }
 
       if (file.size > 5 * 1024 * 1024) {
-        status.textContent = "Image must be 5 MB or smaller.";
-        return;
+        throw new Error("Image must be 5 MB or smaller.");
       }
 
       const safeName = file.name.replace(
@@ -2911,7 +2970,8 @@ $("heroAdForm").addEventListener("submit", async event => {
         "_"
       );
 
-      const path = "hero-ad-" + Date.now() + "-" + safeName;
+      const path =
+        prefix + "-" + Date.now() + "-" + safeName;
 
       const { error: uploadError } = await db.storage
         .from("movie-posters")
@@ -2919,9 +2979,23 @@ $("heroAdForm").addEventListener("submit", async event => {
 
       if (uploadError) throw uploadError;
 
-      imageUrl = db.storage
+      return db.storage
         .from("movie-posters")
         .getPublicUrl(path).data.publicUrl;
+    }
+
+    if (bannerFile) {
+      imageUrl = await uploadHeroAdFile(
+        bannerFile,
+        "hero-ad"
+      );
+    }
+
+    if (logoFile) {
+      logoUrl = await uploadHeroAdFile(
+        logoFile,
+        "hero-ad-logo"
+      );
     }
 
     if (!imageUrl || safeUrl(imageUrl) === "#") {
@@ -2936,6 +3010,7 @@ $("heroAdForm").addEventListener("submit", async event => {
         company_name: company,
         description: description,
         image_url: imageUrl,
+        logo_url: logoUrl,
         target_url: targetUrl,
         start_date: startDate,
         end_date: endDate,
@@ -2946,8 +3021,10 @@ $("heroAdForm").addEventListener("submit", async event => {
     if (error) throw error;
 
     window.savedHeroAdImage = imageUrl;
+    window.savedHeroAdLogo = logoUrl;
 
-    status.textContent = "Advertisement saved successfully!";
+    status.textContent =
+      "Advertisement saved successfully!";
 
     await loadHeroAd();
     await loadPublicHeroAd();
@@ -4008,11 +4085,12 @@ async function loadPublicHeroAd() {
   const adDisplay = $("heroAdDisplay");
 
   adDisplay.style.display = "none";
+  adDisplay.replaceChildren();
   defaultHero.style.display = "";
 
   const { data, error } = await db
     .from("hero_ad_settings")
-    .select("company_name,description,image_url,target_url,start_date,end_date,is_active")
+    .select("company_name,description,image_url,logo_url,target_url,start_date,end_date,is_active")
     .eq("id", 1)
     .eq("is_active", true)
     .maybeSingle();
@@ -4021,6 +4099,7 @@ async function loadPublicHeroAd() {
 
   // Local date in YYYY-MM-DD format
   const now = new Date();
+
   const today =
     now.getFullYear() + "-" +
     String(now.getMonth() + 1).padStart(2, "0") + "-" +
@@ -4040,37 +4119,85 @@ async function loadPublicHeroAd() {
 
   if (imageUrl === "#" || targetUrl === "#") return;
 
+  // Main advertisement card
+  const card = document.createElement("div");
+  card.className = "sponsored-ad-card";
+
+  // Clickable banner
   const banner = document.createElement("a");
-  banner.className = "sponsored-hero";
+  banner.className = "sponsored-ad-banner";
   banner.href = targetUrl;
   banner.target = "_blank";
   banner.rel = "noopener noreferrer";
 
   const image = document.createElement("img");
   image.src = imageUrl;
-  image.alt = data.company_name || "Sponsored advertisement";
+  image.alt = "Sponsored advertisement";
 
-  const content = document.createElement("div");
-  content.className = "sponsored-hero-content";
+  const arrow = document.createElement("span");
+  arrow.className = "sponsored-ad-arrow";
+  arrow.textContent = "↗";
 
-  const label = document.createElement("span");
-  label.className = "sponsored-label";
-  label.textContent = "SPONSORED";
+  banner.append(image, arrow);
 
-  const heading = document.createElement("h2");
-  heading.textContent = data.company_name || "";
+  // Advertisement information
+  const info = document.createElement("div");
+  info.className = "sponsored-ad-info";
 
   const description = document.createElement("p");
+  description.className = "sponsored-ad-description";
   description.textContent = data.description || "";
 
-  content.append(label, heading, description);
-  banner.append(image, content);
+  // Company details row
+  const companyRow = document.createElement("div");
+  companyRow.className = "sponsored-ad-company";
 
-  adDisplay.replaceChildren(banner);
+  const logo = document.createElement("img");
+  logo.className = "sponsored-ad-logo";
+  logo.alt = data.company_name || "Company logo";
+
+  const uploadedLogo = safeUrl(data.logo_url);
+
+  if (uploadedLogo !== "#") {
+    logo.src = uploadedLogo;
+  } else {
+    try {
+      const hostname = new URL(targetUrl).hostname;
+      logo.src =
+        "https://www.google.com/s2/favicons?domain=" +
+        encodeURIComponent(hostname) +
+        "&sz=128";
+    } catch (error) {
+      logo.style.display = "none";
+    }
+  }
+
+  logo.onerror = () => {
+    logo.style.display = "none";
+  };
+
+  const companyDetails = document.createElement("div");
+  companyDetails.className = "sponsored-ad-company-details";
+
+  const companyName = document.createElement("div");
+  companyName.className = "sponsored-ad-company-name";
+  companyName.textContent = data.company_name || "";
+
+  const sponsoredLabel = document.createElement("div");
+  sponsoredLabel.className = "sponsored-ad-label";
+  sponsoredLabel.textContent = "Sponsored";
+
+  companyDetails.append(companyName, sponsoredLabel);
+  companyRow.append(logo, companyDetails);
+
+  info.append(description, companyRow);
+  card.append(banner, info);
+
+  adDisplay.replaceChildren(card);
 
   defaultHero.style.display = "none";
   adDisplay.style.display = "block";
-   }
+    }
    
 /* =====================================
    START WEBSITE
