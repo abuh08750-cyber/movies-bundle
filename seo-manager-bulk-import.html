@@ -376,13 +376,39 @@ async function loadMovieSeo(){
  
  
 function say(id,text,bad=false){$(id).textContent=text;$(id).classList.toggle("error",bad)}
+
 async function authorize(){
  const {data:{user}}=await db.auth.getUser();
- if(!user){$("login").classList.remove("hidden");$("app").classList.add("hidden");return false;}
- const {data,error}=await db.from("admin_users").select("user_id").eq("user_id",user.id).maybeSingle();
- if(error||!data){await db.auth.signOut();$("login").classList.remove("hidden");$("app").classList.add("hidden");say("loginMsg","This account is not an authorized admin.",true);return false;}
- $("login").classList.add("hidden");$("app").classList.remove("hidden");await load();return true;
+
+ if(!user){
+  $("login").classList.remove("hidden");
+  $("app").classList.add("hidden");
+  return false;
+ }
+
+ const {data,error}=await db.from("admin_users")
+  .select("user_id")
+  .eq("user_id",user.id)
+  .maybeSingle();
+
+ if(error||!data){
+  await db.auth.signOut();
+  $("login").classList.remove("hidden");
+  $("app").classList.add("hidden");
+  say("loginMsg","This account is not an authorized admin.",true);
+  return false;
+ }
+
+ $("login").classList.add("hidden");
+ $("app").classList.remove("hidden");
+
+ await load();
+ await loadPageSeo();
+ await loadMovieOptions();
+
+ return true;
 }
+ 
 $("loginForm").onsubmit=async e=>{e.preventDefault();const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error){say("loginMsg",error.message,true);return;}await authorize();};
 $("logout").onclick=async()=>{await db.auth.signOut();$("app").classList.add("hidden");$("login").classList.remove("hidden");};
 async function load(){
