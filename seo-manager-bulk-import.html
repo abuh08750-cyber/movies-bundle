@@ -369,9 +369,11 @@ async function loadMovieSeo(){
   $("movieIndex").checked = saved?.robots_index ?? true;
   $("movieFollow").checked = saved?.robots_follow ?? true;
 
-  $("movieSeoMsg").textContent =
-    "SEO automatically generated from movie details. Review and save if needed.";
-   }
+  
+$("movieSeoMsg").textContent = saved
+  ? "Saved SEO settings loaded successfully."
+  : "No saved SEO record found. SEO generated from movie details.";
+ 
    
  
 // MOVIE SEO EVENTS
