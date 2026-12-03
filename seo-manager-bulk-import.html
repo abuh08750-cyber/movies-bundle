@@ -36,6 +36,62 @@ button.secondary{background:#1b3049;color:#e9f4ff;border:1px solid #35516f}butto
 <div class="stat">Total<strong id="total">0</strong></div><div class="stat">Primary<strong id="primary">0</strong></div>
 <div class="stat">Secondary<strong id="secondary">0</strong></div><div class="stat">Active<strong id="active">0</strong></div>
 </div>
+ 
+<!-- NEW: PAGE SEO SETTINGS -->
+<section class="panel">
+<h2>Page SEO Settings</h2>
+<p class="muted">Manage Homepage and Category SEO separately.</p>
+
+<form id="pageSeoForm">
+<label>Page Type</label>
+<select id="pageType">
+<option value="homepage">Homepage</option>
+<option value="category">Category</option>
+</select>
+
+<label>Category Name</label>
+<select id="pageKey">
+<option value="home">Home</option>
+<option value="bollywood">Bollywood</option>
+<option value="hollywood">Hollywood</option>
+<option value="south-indian">South Indian</option>
+<option value="korean">Korean</option>
+<option value="anime">Anime</option>
+<option value="ott-web-series">OTT & Web Series</option>
+</select>
+
+<label>Meta Title</label>
+<input id="pageMetaTitle" maxlength="70">
+
+<label>Meta Description</label>
+<textarea id="pageMetaDescription" rows="3" maxlength="200" style="width:100%;padding:12px;background:#091627;color:white;border:1px solid var(--line);border-radius:10px"></textarea>
+
+<label>Meta Keywords</label>
+<input id="pageMetaKeywords">
+
+<label>Canonical URL</label>
+<input id="pageCanonical">
+
+<label>Social Title</label>
+<input id="pageOgTitle">
+
+<label>Social Description</label>
+<textarea id="pageOgDescription" rows="2" style="width:100%;padding:12px;background:#091627;color:white;border:1px solid var(--line);border-radius:10px"></textarea>
+
+<label>Social Image URL</label>
+<input id="pageOgImage">
+
+<label><input type="checkbox" id="pageIndex" checked style="width:auto"> Allow Indexing</label>
+<label><input type="checkbox" id="pageFollow" checked style="width:auto"> Allow Following</label>
+
+<div class="actions">
+<button type="submit">Save Page SEO</button>
+<button type="button" class="secondary" id="pageSeoLoad">Load Settings</button>
+</div>
+</form>
+<div id="pageSeoMsg" class="notice">Homepage and Category SEO settings.</div>
+</section>
+ 
 <section class="panel"><h2 id="formTitle">Add Keyword</h2>
 <form id="keywordForm"><input type="hidden" id="rowId">
 <div class="formgrid">
@@ -64,6 +120,58 @@ Upcoming Movies"></textarea>
 <div class="actions"><button type="button" id="bulkSave">Import Keywords</button><button type="button" class="secondary" id="bulkClear">Clear</button></div>
 <div id="bulkMsg" class="notice">Maximum 50 keywords per import. Review the shared settings before importing.</div>
 </section>
+ 
+<!-- MOVIE SEO MANAGER -->
+<section class="panel">
+<h2>Movie SEO Settings</h2>
+<p class="muted">Manage SEO metadata for individual movies.</p>
+
+<form id="movieSeoForm">
+
+<label>Select Movie</label>
+<select id="movieSeoMovie" required>
+<option value="">Select a movie</option>
+</select>
+
+<label>Meta Title</label>
+<input id="movieMetaTitle" maxlength="70">
+
+<label>Meta Description</label>
+<textarea id="movieMetaDescription" rows="3" maxlength="200" style="width:100%;padding:12px;background:#091627;color:white;border:1px solid var(--line);border-radius:10px"></textarea>
+
+<label>Meta Keywords</label>
+<input id="movieMetaKeywords">
+
+<label>Canonical URL</label>
+<input id="movieCanonical">
+
+<label>Social Title</label>
+<input id="movieOgTitle">
+
+<label>Social Description</label>
+<textarea id="movieOgDescription" rows="2" style="width:100%;padding:12px;background:#091627;color:white;border:1px solid var(--line);border-radius:10px"></textarea>
+
+<label>Social Image URL</label>
+<input id="movieOgImage">
+
+<label>Twitter Card</label>
+<select id="movieTwitterCard">
+<option value="summary_large_image">Summary Large Image</option>
+<option value="summary">Summary</option>
+</select>
+
+<label><input type="checkbox" id="movieIndex" checked style="width:auto"> Allow Indexing</label>
+<label><input type="checkbox" id="movieFollow" checked style="width:auto"> Allow Following</label>
+
+<div class="actions">
+<button type="submit">Save Movie SEO</button>
+<button type="button" class="secondary" id="movieSeoLoad">Load Settings</button>
+</div>
+</form>
+
+<div id="movieSeoMsg" class="notice">Select a movie to manage its SEO.</div>
+</section>
+ 
 <section class="panel"><h2>Saved Keywords</h2>
 <div class="toolbar"><input id="search" placeholder="Search keywords"><select id="catFilter"><option value="">All categories</option><option>Brand</option><option>Movies</option><option>Bollywood</option><option>Hollywood</option><option>South Indian</option><option>Anime & Animation</option><option>OTT & Web Series</option><option>Genres</option><option>Other</option></select><select id="statusFilter"><option value="">All statuses</option><option value="active">Active</option><option value="paused">Paused</option></select><button type="button" class="secondary" id="refresh">Refresh</button></div>
 <div class="tablewrap"><table><thead><tr><th>Keyword</th><th>Category</th><th>Type</th><th>Target</th><th>Status</th><th>Actions</th></tr></thead><tbody id="rows"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody></table></div>
@@ -75,6 +183,184 @@ const SUPABASE_URL="https://quczwzxnexlgehhrlmof.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_1r3ACgZZPKqAGNAX_hRS6g_HyYme2AM";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY),$=id=>document.getElementById(id);
 let records=[];
+ 
+// PAGE SEO SETTINGS
+async function loadPageSeo(){
+  const type = $("pageType").value;
+  const key = type === "homepage" ? "home" : $("pageKey").value;
+
+  $("pageKey").disabled = type === "homepage";
+
+  const {data,error} = await db
+    .from("seo_page_settings")
+    .select("*")
+    .eq("page_type",type)
+    .eq("page_key",key)
+    .maybeSingle();
+
+  if(error){
+    $("pageSeoMsg").textContent = "Load Error: " + error.message;
+    return;
+  }
+
+  $("pageMetaTitle").value = data?.meta_title || "";
+  $("pageMetaDescription").value = data?.meta_description || "";
+  $("pageMetaKeywords").value = data?.meta_keywords || "";
+  $("pageCanonical").value = data?.canonical_url || "";
+  $("pageOgTitle").value = data?.og_title || "";
+  $("pageOgDescription").value = data?.og_description || "";
+  $("pageOgImage").value = data?.og_image_url || "";
+  $("pageIndex").checked = data?.robots_index ?? true;
+  $("pageFollow").checked = data?.robots_follow ?? true;
+
+  $("pageSeoMsg").textContent = data
+    ? "SEO settings loaded successfully."
+    : "No saved settings found. You can add new settings.";
+}
+
+$("pageSeoForm").addEventListener("submit", async e=>{
+  e.preventDefault();
+
+  const type = $("pageType").value;
+  const key = type === "homepage" ? "home" : $("pageKey").value;
+
+  const payload = {
+    page_type: type,
+    page_key: key,
+    meta_title: $("pageMetaTitle").value.trim(),
+    meta_description: $("pageMetaDescription").value.trim(),
+    meta_keywords: $("pageMetaKeywords").value.trim(),
+    canonical_url: $("pageCanonical").value.trim(),
+    og_title: $("pageOgTitle").value.trim(),
+    og_description: $("pageOgDescription").value.trim(),
+    og_image_url: $("pageOgImage").value.trim(),
+    robots_index: $("pageIndex").checked,
+    robots_follow: $("pageFollow").checked,
+    is_active: true,
+    updated_at: new Date().toISOString()
+  };
+
+  $("pageSeoMsg").textContent = "Saving...";
+
+  const {error} = await db
+    .from("seo_page_settings")
+    .upsert(payload,{onConflict:"page_type,page_key"});
+
+  $("pageSeoMsg").textContent = error
+    ? "Save Error: " + error.message
+    : "Page SEO settings saved successfully.";
+});
+
+$("pageSeoLoad").addEventListener("click",loadPageSeo);
+
+$("pageType").addEventListener("change",()=>{
+  if($("pageType").value === "homepage"){
+    $("pageKey").value = "home";
+  }else if($("pageKey").value === "home"){
+    $("pageKey").value = "bollywood";
+  }
+  loadPageSeo();
+});
+
+$("pageKey").addEventListener("change",loadPageSeo);
+ 
+// MOVIE SEO SETTINGS
+
+async function loadMovieOptions(){
+  const {data,error} = await db
+    .from("movies")
+    .select("id,movie_name")
+    .order("movie_name");
+
+  if(error){
+    $("movieSeoMsg").textContent = "Movie Load Error: " + error.message;
+    return;
+  }
+
+  const select = $("movieSeoMovie");
+  select.innerHTML = '<option value="">Select a movie</option>';
+
+  (data || []).forEach(movie=>{
+    const option = document.createElement("option");
+    option.value = movie.id;
+    option.textContent = movie.movie_name;
+    select.appendChild(option);
+  });
+
+  await loadMovieSeo();
+}
+
+async function loadMovieSeo(){
+  const movieId = $("movieSeoMovie").value;
+
+  if(!movieId){
+    $("movieSeoMsg").textContent = "Select a movie to manage its SEO.";
+    return;
+  }
+
+  const {data,error} = await db
+    .from("movie_seo")
+    .select("*")
+    .eq("movie_id",movieId)
+    .maybeSingle();
+
+  if(error){
+    $("movieSeoMsg").textContent = "Load Error: " + error.message;
+    return;
+  }
+
+  $("movieMetaTitle").value = data?.meta_title || "";
+  $("movieMetaDescription").value = data?.meta_description || "";
+  $("movieMetaKeywords").value = data?.meta_keywords || "";
+  $("movieCanonical").value = data?.canonical_url || "";
+  $("movieOgTitle").value = data?.og_title || "";
+  $("movieOgDescription").value = data?.og_description || "";
+  $("movieOgImage").value = data?.og_image_url || "";
+  $("movieTwitterCard").value = data?.twitter_card || "summary_large_image";
+  $("movieIndex").checked = data?.robots_index ?? true;
+  $("movieFollow").checked = data?.robots_follow ?? true;
+
+  $("movieSeoMsg").textContent = data
+    ? "Movie SEO settings loaded."
+    : "No saved SEO settings. Add new settings.";
+}
+
+$("movieSeoForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+
+  const movieId = $("movieSeoMovie").value;
+  if(!movieId) return;
+
+  const payload = {
+    movie_id: movieId,
+    meta_title: $("movieMetaTitle").value.trim(),
+    meta_description: $("movieMetaDescription").value.trim(),
+    meta_keywords: $("movieMetaKeywords").value.trim(),
+    canonical_url: $("movieCanonical").value.trim(),
+    og_title: $("movieOgTitle").value.trim(),
+    og_description: $("movieOgDescription").value.trim(),
+    og_image_url: $("movieOgImage").value.trim(),
+    twitter_card: $("movieTwitterCard").value,
+    robots_index: $("movieIndex").checked,
+    robots_follow: $("movieFollow").checked,
+    updated_at: new Date().toISOString()
+  };
+
+  $("movieSeoMsg").textContent = "Saving...";
+
+  const {error} = await db
+    .from("movie_seo")
+    .upsert(payload,{onConflict:"movie_id"});
+
+  $("movieSeoMsg").textContent = error
+    ? "Save Error: " + error.message
+    : "Movie SEO settings saved successfully.";
+});
+
+$("movieSeoMovie").addEventListener("change",loadMovieSeo);
+$("movieSeoLoad").addEventListener("click",loadMovieSeo);
+ 
+ 
 function say(id,text,bad=false){$(id).textContent=text;$(id).classList.toggle("error",bad)}
 async function authorize(){
  const {data:{user}}=await db.auth.getUser();
@@ -132,6 +418,8 @@ $("bulkSave").onclick=async()=>{
  $("bulkKeywords").value="";
  say("bulkMsg",`Import complete: ${saved} saved, ${duplicates} duplicates skipped, ${failed} failed.`);
  await load();
+ await loadPageSeo();
+ await loadMovieOptions();
 };
 $("clear").onclick=resetForm;$("refresh").onclick=load;$("search").oninput=render;$("catFilter").onchange=render;$("statusFilter").onchange=render;
 db.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){$("app").classList.add("hidden");$("login").classList.remove("hidden");}});
