@@ -1,0 +1,609 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>CINEFLIX | Private Pages Admin</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root {
+  color-scheme: dark;
+  --bg:#070b14;
+  --panel:#101827;
+  --panel2:#172338;
+  --ink:#f4f8ff;
+  --muted:#9aabc2;
+  --line:#24344d;
+  --blue:#58c7ff;
+  --red:#ff687a;
+  --green:#63d6a1;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font:15px/1.55 Arial,sans-serif;
+}
+main {
+  width:min(900px,100%);
+  margin:auto;
+  padding:24px 16px;
+}
+h1 { margin:0 0 6px;font-size:28px; }
+h2 { font-size:19px;margin:0 0 14px; }
+.muted { color:var(--muted); }
+.panel,.item {
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:18px;
+  margin-top:16px;
+}
+label {
+  display:block;
+  color:#c7d4e6;
+  font-size:13px;
+  margin:12px 0 5px;
+}
+input,textarea,select {
+  width:100%;
+  padding:12px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:#0b1422;
+  color:var(--ink);
+  font:inherit;
+}
+textarea { min-height:75px;resize:vertical; }
+button,.button {
+  border:0;
+  border-radius:9px;
+  padding:11px 15px;
+  background:var(--blue);
+  color:#061321;
+  font-weight:800;
+  cursor:pointer;
+  text-decoration:none;
+  display:inline-block;
+  margin:8px 6px 0 0;
+}
+button.secondary {
+  background:var(--panel2);
+  color:var(--ink);
+  border:1px solid var(--line);
+}
+button.danger {
+  background:#8d3442;
+  color:white;
+}
+.row {
+  display:flex;
+  gap:10px;
+  align-items:center;
+  flex-wrap:wrap;
+}
+.row>* { flex:1; }
+.linkrow {
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:12px;
+  margin-top:10px;
+}
+.linkrow button { margin-top:8px; }
+.status {
+  min-height:24px;
+  color:var(--green);
+  margin-top:12px;
+  white-space:pre-wrap;
+}
+.hidden { display:none!important; }
+.item h3 { margin:0 0 5px; }
+.url {
+  overflow-wrap:anywhere;
+  color:var(--blue);
+  font-size:13px;
+}
+.top {
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+  align-items:center;
+  flex-wrap:wrap;
+}
+.small { font-size:12px; }
+</style>
+</head>
+
+<body>
+<main>
+
+<div class="top">
+  <div>
+    <h1>CINEFLIX Private Pages</h1>
+    <div class="muted">
+      Create a separate secret URL for every page.
+    </div>
+  </div>
+  <a class="button secondary" href="/" target="_blank" rel="noopener">
+    Open CINEFLIX
+  </a>
+</div>
+
+<!-- ADMIN LOGIN -->
+<section id="loginBox" class="panel">
+  <h2>Admin Login</h2>
+
+  <form id="loginForm">
+    <label>Email</label>
+    <input id="email" type="email" autocomplete="username" required>
+
+    <label>Password</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+
+    <button type="submit">Sign in</button>
+  </form>
+
+  <p class="muted small">
+    Use your existing CINEFLIX admin account.
+  </p>
+</section>
+
+<!-- ADMIN PANEL -->
+<section id="adminBox" class="hidden">
+
+  <div class="panel">
+
+    <div class="top">
+      <h2 id="formHeading">Create Private Page</h2>
+      <button id="logoutBtn" class="secondary" type="button">
+        Log out
+      </button>
+    </div>
+
+    <form id="pageForm">
+      <input id="editId" type="hidden">
+
+      <label>Choose Movie on CINEFLIX</label>
+      <select id="movieId" required>
+        <option value="">Loading movies...</option>
+      </select>
+
+      <label>Private Page Title</label>
+      <input
+        id="pageTitle"
+        maxlength="140"
+        placeholder="e.g. Movie download links"
+        required
+      >
+
+      <label>Description (optional)</label>
+      <textarea
+        id="pageDescription"
+        placeholder="Short description for this page"
+      ></textarea>
+
+      <div class="top" style="margin-top:18px">
+        <h2 style="margin:0">Links on this page</h2>
+        <button id="addLink" class="secondary" type="button">
+          + Add link
+        </button>
+      </div>
+
+      <div id="linkRows"></div>
+
+      <div class="row">
+        <button type="submit" id="saveBtn">Create page</button>
+        <button type="button" id="resetBtn" class="secondary">
+          Clear form
+        </button>
+      </div>
+    </form>
+
+    <div id="status" class="status" role="status"></div>
+  </div>
+
+  <!-- CREATED PAGES -->
+  <div class="panel">
+    <h2>Created Private Pages</h2>
+    <p class="muted small">
+      Every page has its own secret URL.
+      Deleting a page disables its URL.
+    </p>
+    <div id="pageList">Loading...</div>
+  </div>
+
+</section>
+</main>
+
+<script>
+const SUPABASE_URL =
+"https://quczwzxnexlgehhrlmof.supabase.co";
+
+const SUPABASE_PUBLISHABLE_KEY =
+"sb_publishable_1r3ACgZZPKqAGNAX_hRS6g_HyYme2AM";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+const $ = id => document.getElementById(id);
+
+let movies = [];
+
+function say(message,isError=false) {
+  $("status").textContent = message;
+  $("status").style.color =
+    isError ? "var(--red)" : "var(--green)";
+}
+
+function safeText(tag,text) {
+  const n = document.createElement(tag);
+  n.textContent = text ?? "";
+  return n;
+}
+
+// ADD LINK ROW
+function addLinkRow(link={name:"",url:""}) {
+
+  const wrap = document.createElement("div");
+  wrap.className = "linkrow";
+
+  const name = document.createElement("input");
+  name.placeholder = "Link name (e.g. 720p Download)";
+  name.value = link.name || "";
+  name.dataset.field = "name";
+
+  const url = document.createElement("input");
+  url.type = "url";
+  url.placeholder = "https://example.com/...";
+  url.value = link.url || "";
+  url.dataset.field = "url";
+
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "secondary";
+  remove.textContent = "Remove this link";
+
+  remove.onclick = () => wrap.remove();
+
+  wrap.append(name,url,remove);
+  $("linkRows").append(wrap);
+}
+
+// RESET FORM
+function resetForm() {
+
+  $("pageForm").reset();
+  $("editId").value = "";
+  $("linkRows").replaceChildren();
+
+  addLinkRow();
+
+  $("formHeading").textContent = "Create Private Page";
+  $("saveBtn").textContent = "Create page";
+
+  say("");
+}
+
+// VERIFY ADMIN
+async function verifyAdmin() {
+
+  const {
+    data:{user},
+    error
+  } = await db.auth.getUser();
+
+  if(error || !user) return false;
+
+  const {
+    data,
+    error:checkError
+  } = await db
+    .from("admin_users")
+    .select("user_id")
+    .eq("user_id",user.id)
+    .maybeSingle();
+
+  if(checkError || !data) {
+    await db.auth.signOut();
+    return false;
+  }
+
+  return true;
+}
+
+// LOAD MOVIES
+async function loadMovies() {
+
+  const {data,error} = await db
+    .from("movies")
+    .select("id,movie_name")
+    .in("status",["published","upcoming"])
+    .order("movie_name");
+
+  if(error) throw error;
+
+  movies = data || [];
+
+  $("movieId").replaceChildren(
+    new Option("Select a movie","")
+  );
+
+  movies.forEach(m => {
+    $("movieId").add(
+      new Option(m.movie_name || "Untitled movie",m.id)
+    );
+  });
+}
+
+// PRIVATE PAGE URL
+function pageUrl(token) {
+
+  return location.origin +
+    location.pathname.replace(/links\.html$/,"") +
+    "private.html?id=" +
+    encodeURIComponent(token);
+}
+
+// LOAD CREATED PAGES
+async function loadPages() {
+
+  $("pageList").textContent = "Loading...";
+
+  const [
+    {data:pages,error},
+    {data:allMovies}
+  ] = await Promise.all([
+
+    db.from("private_pages")
+      .select(
+        "id,movie_id,title,description,links,token,is_active,created_at"
+      )
+      .order("created_at",{ascending:false}),
+
+    db.from("movies").select("id,movie_name")
+  ]);
+
+  if(error) {
+    $("pageList").textContent =
+      "Could not load pages: " + error.message;
+    return;
+  }
+
+  const names = new Map(
+    (allMovies || []).map(m => [m.id,m.movie_name])
+  );
+
+  $("pageList").replaceChildren();
+
+  if(!pages?.length) {
+    $("pageList").append(
+      safeText("p","No private pages created yet.")
+    );
+    return;
+  }
+
+  pages.forEach(p => {
+
+    const card = document.createElement("article");
+    card.className = "item";
+
+    const h = safeText("h3",p.title);
+
+    const movie = safeText(
+      "p",
+      "Movie: " + (names.get(p.movie_id) || "Unknown movie")
+    );
+    movie.className = "muted";
+
+    const count = safeText(
+      "p",
+      (p.links || []).length +
+      " link(s) on this page • " +
+      (p.is_active ? "Active" : "Disabled")
+    );
+    count.className = "small muted";
+
+    const url = safeText("p",pageUrl(p.token));
+    url.className = "url";
+
+    const copy = document.createElement("button");
+    copy.textContent = "Copy Secret URL";
+
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(pageUrl(p.token));
+        copy.textContent = "Copied!";
+      } catch {
+        url.textContent = pageUrl(p.token) + " (select and copy)";
+      }
+    };
+
+    const edit = document.createElement("button");
+    edit.className = "secondary";
+    edit.textContent = "Edit";
+    edit.onclick = () => fillForm(p);
+
+    const del = document.createElement("button");
+    del.className = "danger";
+    del.textContent = "Delete";
+
+    del.onclick = async () => {
+
+      if(!confirm("Delete this page? Its secret URL will stop working.")) {
+        return;
+      }
+
+      const {error} = await db
+        .from("private_pages")
+        .delete()
+        .eq("id",p.id);
+
+      if(error) {
+        say(error.message,true);
+        return;
+      }
+
+      await loadPages();
+      say("Page deleted.");
+    };
+
+    card.append(h,movie,count,url,copy,edit,del);
+    $("pageList").append(card);
+  });
+}
+
+// EDIT PAGE
+function fillForm(p) {
+
+  $("editId").value = p.id;
+  $("movieId").value = p.movie_id;
+  $("pageTitle").value = p.title;
+  $("pageDescription").value = p.description || "";
+
+  $("linkRows").replaceChildren();
+
+  (p.links || []).forEach(addLinkRow);
+
+  if(!(p.links || []).length) addLinkRow();
+
+  $("formHeading").textContent = "Edit Private Page";
+  $("saveBtn").textContent = "Save changes";
+
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+// BUTTON EVENTS
+$("addLink").onclick = () => addLinkRow();
+
+$("resetBtn").onclick = resetForm;
+
+// ADMIN LOGIN
+$("loginForm").onsubmit = async e => {
+
+  e.preventDefault();
+
+  const {error} = await db.auth.signInWithPassword({
+    email:$("email").value.trim(),
+    password:$("password").value
+  });
+
+  if(error) {
+    alert("Login failed: " + error.message);
+    return;
+  }
+
+  if(!await verifyAdmin()) {
+    alert("This account is not authorized in CINEFLIX admin_users.");
+    return;
+  }
+
+  await showAdmin();
+};
+
+// LOGOUT
+$("logoutBtn").onclick = async () => {
+
+  await db.auth.signOut();
+
+  $("adminBox").classList.add("hidden");
+  $("loginBox").classList.remove("hidden");
+};
+
+// SAVE PAGE
+$("pageForm").onsubmit = async e => {
+
+  e.preventDefault();
+
+  const links = [...$("linkRows").children]
+    .map(r => ({
+      name:r.querySelector('[data-field="name"]').value.trim(),
+      url:r.querySelector('[data-field="url"]').value.trim()
+    }))
+    .filter(x => x.name || x.url);
+
+  if(!links.length) {
+    say("Add at least one link.",true);
+    return;
+  }
+
+  if(links.some(x =>
+    !x.name || !/^https?:\/\//i.test(x.url)
+  )) {
+    say(
+      "Every link needs a name and a valid http:// or https:// URL.",
+      true
+    );
+    return;
+  }
+
+  const record = {
+    movie_id:$("movieId").value,
+    title:$("pageTitle").value.trim(),
+    description:$("pageDescription").value.trim(),
+    links
+  };
+
+  if(!record.movie_id) {
+    say("Choose a movie.",true);
+    return;
+  }
+
+  const id = $("editId").value;
+
+  const query = id
+    ? db.from("private_pages").update(record).eq("id",id)
+    : db.from("private_pages").insert(record);
+
+  const {error} = await query;
+
+  if(error) {
+    say("Save failed: " + error.message,true);
+    return;
+  }
+
+  resetForm();
+  await loadPages();
+
+  say(
+    id
+      ? "Page updated."
+      : "Page created. Copy its Secret URL from the page list."
+  );
+};
+
+// SHOW ADMIN PANEL
+async function showAdmin() {
+
+  $("loginBox").classList.add("hidden");
+  $("adminBox").classList.remove("hidden");
+
+  try {
+    await loadMovies();
+    resetForm();
+    await loadPages();
+  } catch(e) {
+    say("Setup error: " + e.message,true);
+  }
+}
+
+// CHECK EXISTING SESSION
+(async () => {
+
+  if(await verifyAdmin()) {
+    await showAdmin();
+  } else {
+    $("loginBox").classList.remove("hidden");
+    $("adminBox").classList.add("hidden");
+  }
+
+})();
+</script>
+
+</body>
+</html>
